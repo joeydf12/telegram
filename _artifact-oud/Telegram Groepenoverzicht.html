@@ -1,0 +1,1445 @@
+<title>Telegram Groepenoverzicht</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: een rustige werktafel. Tabbladen bovenaan, daaronder per tab een lijst met detailpaneel (smal scherm: lijst of detail). Het overzicht draait om één matrix: creators als rijen, groepen als kolommen, met daaronder overlap en kosten per creator. */
+:root {
+  --bg: #edf1f2;
+  --surface: #fafcfc;
+  --surface-2: #e2eaec;
+  --ink: #13262b;
+  --muted: #566b72;
+  --line: #cfd9dc;
+  --accent: #0d6b78;
+  --accent-ink: #ffffff;
+  --accent-soft: #d3ebee;
+  --good: #2b7a4b;
+  --good-soft: #d9eee1;
+  --warn: #8f5a0f;
+  --warn-soft: #f4e6cc;
+  --crit: #b3372c;
+  --crit-soft: #f6dcd8;
+  --crit-ink: #ffffff;
+  --f-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --f-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e191c;
+    --surface: #142428;
+    --surface-2: #1b3036;
+    --ink: #e3eef0;
+    --muted: #8fa5ab;
+    --line: #27393f;
+    --accent: #4cc3d2;
+    --accent-ink: #06191c;
+    --accent-soft: #17383e;
+    --good: #5cc68a;
+    --good-soft: #163123;
+    --warn: #e0a94f;
+    --warn-soft: #3a2d14;
+    --crit: #f08073;
+    --crit-soft: #3d1d1a;
+    --crit-ink: #2a0d0a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e191c;
+  --surface: #142428;
+  --surface-2: #1b3036;
+  --ink: #e3eef0;
+  --muted: #8fa5ab;
+  --line: #27393f;
+  --accent: #4cc3d2;
+  --accent-ink: #06191c;
+  --accent-soft: #17383e;
+  --good: #5cc68a;
+  --good-soft: #163123;
+  --warn: #e0a94f;
+  --warn-soft: #3a2d14;
+  --crit: #f08073;
+  --crit-soft: #3d1d1a;
+  --crit-ink: #2a0d0a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 80px;
+}
+.app { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font-size: 1.65rem; line-height: 1.15; font-weight: 700; }
+h2 { font-size: 1.25rem; line-height: 1.2; font-weight: 600; }
+h3 { font-size: 1.02rem; font-weight: 600; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.pad { padding: 16px 4px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.top .sub { color: var(--muted); margin-top: 4px; }
+.sync { display: flex; align-items: center; gap: 8px; font: 12px var(--f-mono); color: var(--muted); flex-wrap: wrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.dot.good { background: var(--good); }
+.dot.warn { background: var(--warn); }
+.dot.crit { background: var(--crit); }
+
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs a { padding: 10px 14px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; font-weight: 500; margin-bottom: -1px; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs .count { font: 12px var(--f-mono); color: var(--muted); margin-left: 6px; }
+
+button, input, select, textarea { font: inherit; }
+.btn { font-weight: 500; border-radius: 8px; padding: 9px 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--crit); border-color: var(--crit); background: transparent; }
+.btn.danger.armed { background: var(--crit); color: var(--crit-ink); }
+.btn.small { padding: 4px 10px; font-size: 12px; }
+.btn.icon { padding: 4px 9px; font-size: 13px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.link { background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; font: inherit; }
+.link:hover { text-decoration-color: var(--accent); color: var(--accent); }
+.link.strong { font-weight: 600; }
+a.ext { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+input, select, textarea { color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-width: 0; width: 100%; font-size: 16px; }
+textarea { resize: vertical; min-height: 84px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > label { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.field .hint { font-size: 12px; color: var(--muted); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mainf { display: flex; flex-direction: column; gap: 16px; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: 20px; }
+.stack.tight { gap: 12px; }
+.sechead { display: flex; flex-direction: column; gap: 2px; }
+.sechead p { color: var(--muted); max-width: 70ch; }
+
+.strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.strip > div { background: var(--surface); padding: 12px 16px; }
+.strip .v { font: 500 1.4rem var(--f-mono); font-variant-numeric: tabular-nums; }
+.strip .l { font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.strip.mini { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.strip.mini > div { background: var(--bg); padding: 8px 12px; }
+.strip.mini .v { font-size: 1.05rem; }
+.strip.mini .l { font-size: 11px; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; }
+.toolbar .actions input[type="search"] { width: 220px; }
+.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
+.check input { width: 18px; height: 18px; padding: 0; accent-color: var(--accent); }
+select.compact { width: auto; padding: 6px 8px; font-size: 14px; }
+
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: transparent; color: var(--muted); padding: 6px 10px; font-size: 13px; cursor: pointer; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { color: var(--ink); background: var(--surface-2); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+.matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table.matrix { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+.matrix th, .matrix td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: center; font-weight: 400; vertical-align: middle; }
+.matrix td { padding: 2px 4px; }
+.matrix tbody tr:last-child th, .matrix tbody tr:last-child td { border-bottom: 0; }
+.matrix tbody tr:hover > * { background: var(--accent-soft); }
+.matrix .sticky { position: sticky; left: 0; background: var(--surface); text-align: left; min-width: 176px; max-width: 220px; border-right: 1px solid var(--line); z-index: 1; }
+.matrix thead th { background: var(--surface-2); font-size: 12px; vertical-align: bottom; }
+.matrix thead th.sticky { background: var(--surface-2); }
+.matrix th.gh { min-width: 96px; max-width: 124px; }
+.matrix th.gh .link { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; text-align: center; }
+.matrix th.gh .st { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.matrix tfoot th, .matrix tfoot td { background: var(--surface-2); font-size: 12px; color: var(--muted); border-bottom: 0; border-top: 1px solid var(--line); padding: 8px 10px; }
+.matrix .handle { font: 12px var(--f-mono); color: var(--muted); }
+.cellbtn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 34px; border: 0; background: transparent; border-radius: 6px; cursor: pointer; padding: 0; }
+.cellbtn:hover { background: var(--surface-2); }
+.cellbtn:hover .mk.off { width: 12px; height: 12px; background: transparent; border: 1.5px dashed var(--accent); }
+.mk { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+.mk.off { width: 4px; height: 4px; background: var(--line); }
+.mk.solo { background: var(--good); }
+
+.pill { display: inline-flex; align-items: center; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--surface-2); color: var(--muted); margin-left: 6px; white-space: nowrap; }
+.pill.good { background: var(--good-soft); color: var(--good); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.crit { background: var(--crit-soft); color: var(--crit); }
+.pill.accent { background: var(--accent-soft); color: var(--accent); }
+
+.split { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.listhead { display: flex; gap: 8px; margin-bottom: 8px; }
+.listhead input { flex: 1; }
+.listfilters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.item { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: 12px 8px; cursor: pointer; color: inherit; align-items: center; font: inherit; }
+.item:hover { background: var(--surface-2); }
+.item[aria-current="true"] { background: var(--accent-soft); }
+.item .t { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.item .m { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.listcount { font-size: 12px; color: var(--muted); padding: 8px 8px 0; }
+.detail-hint { border: 1px dashed var(--line); border-radius: 10px; padding: 28px; color: var(--muted); text-align: center; }
+.formhead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.formhead h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.back { display: none; }
+.sub-sec { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); font-size: 14px; max-width: 100%; }
+.chip.plain { padding-right: 12px; }
+.chip .x { border: 0; background: transparent; color: var(--muted); cursor: pointer; width: 24px; height: 24px; border-radius: 50%; font-size: 16px; line-height: 1; flex: none; }
+.chip .x:hover { background: var(--crit-soft); color: var(--crit); }
+.inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.inline > select, .inline > input { flex: 1 1 160px; width: auto; }
+.inline > input.narrow { flex: 0 1 140px; }
+.rel { font-size: 12px; color: var(--muted); margin-left: 4px; }
+.frow { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 10px; align-items: end; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.frow:last-of-type { border-bottom: 0; }
+.notice { border-radius: 8px; padding: 12px 14px; background: var(--warn-soft); color: var(--warn); }
+.notice.err { background: var(--crit-soft); color: var(--crit); }
+.empty { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; padding: 28px; border: 1px dashed var(--line); border-radius: 10px; }
+.empty p { max-width: 52ch; color: var(--muted); }
+.loading { color: var(--muted); padding: 24px 0; }
+.tbl { overflow-x: auto; }
+.tbl table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.tbl th, .tbl td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+.tbl td.r, .tbl th.r { text-align: right; font-variant-numeric: tabular-nums; }
+.tbl tbody tr:last-child td { border-bottom: 0; }
+.tbl input.role { padding: 5px 8px; font-size: 14px; min-width: 110px; }
+.bar { height: 6px; border-radius: 3px; background: var(--accent); min-width: 2px; }
+.barcell { width: 28%; min-width: 80px; }
+.issues { display: flex; flex-direction: column; }
+.issue { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.issue:last-child { border-bottom: 0; }
+.issue .ih { display: flex; align-items: center; gap: 4px; font-weight: 600; flex-wrap: wrap; }
+.danger-zone { border-color: var(--crit); }
+code.k { font: 13px var(--f-mono); background: var(--surface-2); padding: 1px 6px; border-radius: 4px; }
+details summary { cursor: pointer; font-weight: 500; }
+.foot { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; }
+kbd { font: 11px var(--f-mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); color: var(--ink); }
+
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); max-width: min(92vw, 520px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 20; }
+#toast.err { background: var(--crit); color: var(--crit-ink); }
+
+@media (max-width: 819px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .split:not(.has-detail) .detailcol { display: none; }
+  .split.has-detail .listcol { display: none; }
+  .back { display: inline-flex; }
+  .frow { grid-template-columns: minmax(0, 1fr); }
+  .detail-hint { display: none; }
+  .toolbar .actions input[type="search"] { width: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cellbtn, .item, .btn { transition: background-color 120ms ease; }
+}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div>
+      <h1>Telegram Groepenoverzicht</h1>
+      <p class="sub">Eigenaar, entree, content en creators per groep.</p>
+    </div>
+    <div class="sync" id="sync"></div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Onderdelen"></nav>
+  <main id="main"><p class="loading">Gegevens ophalen uit Dashboardpersonal…</p></main>
+  <footer class="foot"><span><kbd>/</kbd> zoeken</span><span><kbd>Esc</kbd> detail sluiten</span><span><kbd>Ctrl</kbd>+<kbd>S</kbd> opslaan</span></footer>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  var SERVER = 'Supabase';
+  var PROJECT = 'ycnhujswvtyoldnqesig';
+  var VIEWS = ['overzicht', 'groepen', 'creators', 'instellingen'];
+  var S = {
+    ready: false, err: null, last: null, busy: 0,
+    data: { groups: [], creators: [], gc: [], links: [], fields: [], values: [] },
+    view: 'overzicht', gSel: null, gNew: false, cSel: null, cNew: false, keepNew: false,
+    q: '', cq: '', crq: '', multiOnly: false, hideClosed: false, mSort: 'count',
+    gStatus: 'all', gSort: 'name', cFilter: 'all', cSort: 'name',
+    impText: '', imp: null, armed: null, dirty: false, leaveArmed: false
+  };
+  var mcp = null;
+  var chain = Promise.resolve();
+  var toastTimer = null;
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function U(id) { if (!UUID.test(String(id))) throw { code: 'parse', message: 'Ongeldige id.' }; return "'" + id + "'::uuid"; }
+  function lit(v) {
+    if (v === null || v === undefined) return 'null';
+    var s = String(v).replace(/\u0000/g, '');
+    if (s.trim() === '') return 'null';
+    return "'" + s.replace(/'/g, "''") + "'";
+  }
+  function numLit(v) { var n = Number(String(v).replace(',', '.')); return (String(v).trim() === '' || !isFinite(n)) ? 'null' : String(n); }
+  function intLit(v) { var n = parseInt(v, 10); return isFinite(n) ? String(n) : 'null'; }
+  function dollar(text, base) {
+    var tag = base + Math.random().toString(36).slice(2, 10);
+    while (text.indexOf('$' + tag + '$') >= 0) tag += 'x';
+    return '$' + tag + '$' + text + '$' + tag + '$';
+  }
+
+  var eur = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' });
+  var PER = { one_time: 'eenmalig', monthly: 'per maand', yearly: 'per jaar' };
+  var ST = { active: ['Actief', 'good'], paused: ['Gepauzeerd', 'warn'], closed: ['Opgeheven', 'crit'] };
+  var FTYPES = { text: 'Tekst', number: 'Getal', date: 'Datum', boolean: 'Ja/nee', select: 'Keuzelijst', url: 'Link' };
+  function feeText(g) { var f = Number(g.entry_fee); if (!f) return 'Gratis'; return eur.format(f) + ' ' + (PER[g.entry_fee_period] || ''); }
+  function monthlyOf(g) {
+    var f = Number(g.entry_fee) || 0;
+    if (g.entry_fee_period === 'monthly') return f;
+    if (g.entry_fee_period === 'yearly') return f / 12;
+    return 0;
+  }
+  function safeUrl(u) {
+    u = (u || '').trim(); if (!u) return '';
+    if (/^t\.me\//i.test(u) || /^[a-z0-9][\w.-]*\.[a-z]{2,}(\/|$)/i.test(u)) u = 'https://' + u;
+    return /^https?:\/\/[^\s]+$/i.test(u) ? u : '';
+  }
+  function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
+  function normHandle(h) { h = (h || '').replace(/\s+/g, ''); if (h && h.charAt(0) !== '@') h = '@' + h; return h; }
+  function nkey(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function plinks(c) {
+    var a = Array.isArray(c && c.platform_links) ? c.platform_links : [];
+    return a.map(function (x) {
+      if (typeof x === 'string') x = { url: x };
+      var u = safeUrl(x && x.url); if (!u) return null;
+      return { label: String((x.label || '')).trim() || hostOf(u), url: u };
+    }).filter(Boolean);
+  }
+
+  /* ---------- verbinding met Supabase via de Claude-koppeling ---------- */
+  function fromString(s) {
+    if (typeof s !== 'string') return null;
+    var m = s.match(/<untrusted-data-[^>]*>\s*([\s\S]*?)\s*<\/untrusted-data-[^>]*>/);
+    var v;
+    if (m) {
+      try { v = JSON.parse(m[1]); if (Array.isArray(v)) return v; } catch (e) { /* probeer de hele tekst */ }
+    }
+    try {
+      v = JSON.parse(s);
+      if (Array.isArray(v)) return v;
+      if (v && typeof v === 'object' && typeof v.result === 'string') return fromString(v.result);
+    } catch (e2) { /* geen JSON */ }
+    return null;
+  }
+  function rowsFrom(res) {
+    if (!res) return [];
+    var p = res.payload, r;
+    if (Array.isArray(p)) return p;
+    if (typeof p === 'string') { r = fromString(p); if (r) return r; }
+    if (p && typeof p === 'object' && typeof p.result === 'string') { r = fromString(p.result); if (r) return r; }
+    var sc = res.structuredContent;
+    if (sc && typeof sc === 'object' && typeof sc.result === 'string') { r = fromString(sc.result); if (r) return r; }
+    var c = res.content || [];
+    for (var i = 0; i < c.length; i++) { if (c[i] && c[i].type === 'text') { r = fromString(c[i].text); if (r) return r; } }
+    return [];
+  }
+  function sql(q) {
+    var p = chain.then(function () {
+      if (!mcp) throw { code: 'no_mcp' };
+      return mcp.callTool(SERVER, 'execute_sql', { project_id: PROJECT, query: q }, { cache: false });
+    });
+    chain = p.catch(function () {});
+    return p.then(rowsFrom);
+  }
+  var T = 'telegram_dashboard.';
+  var LOAD_SQL = "select jsonb_build_object(" +
+    "'groups',(select coalesce(jsonb_agg(to_jsonb(g) order by g.name),'[]'::jsonb) from telegram_dashboard.groups g)," +
+    "'creators',(select coalesce(jsonb_agg(to_jsonb(c) order by c.name),'[]'::jsonb) from telegram_dashboard.creators c)," +
+    "'gc',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from telegram_dashboard.group_creators x)," +
+    "'links',(select coalesce(jsonb_agg(to_jsonb(l)),'[]'::jsonb) from telegram_dashboard.group_links l)," +
+    "'fields',(select coalesce(jsonb_agg(to_jsonb(f) order by f.sort_order, f.created_at),'[]'::jsonb) from telegram_dashboard.field_definitions f)," +
+    "'values',(select coalesce(jsonb_agg(to_jsonb(v)),'[]'::jsonb) from telegram_dashboard.field_values v)" +
+    ") as data;";
+
+  function push(map, k, v) { var a = map.get(k); if (!a) { a = []; map.set(k, a); } a.push(v); }
+  function index() {
+    var d = S.data;
+    S.gById = new Map(d.groups.map(function (g) { return [g.id, g]; }));
+    S.cById = new Map(d.creators.map(function (c) { return [c.id, c]; }));
+    S.cOfG = new Map(); S.gOfC = new Map(); S.member = new Set(); S.role = new Map();
+    d.gc.forEach(function (x) {
+      if (!S.gById.has(x.group_id) || !S.cById.has(x.creator_id)) return;
+      push(S.cOfG, x.group_id, x.creator_id); push(S.gOfC, x.creator_id, x.group_id);
+      S.member.add(x.group_id + '|' + x.creator_id);
+      if (x.role) S.role.set(x.group_id + '|' + x.creator_id, x.role);
+    });
+    S.vals = new Map(d.values.map(function (v) { return [v.group_id + '|' + v.field_id, v.value]; }));
+    // mogelijke dubbele creators: zelfde naam na normaliseren, of een handle die gelijk is aan iemands naam
+    var byKey = new Map();
+    d.creators.forEach(function (c) {
+      var keys = new Set([nkey(c.name)]);
+      if (c.telegram_handle) keys.add(nkey(c.telegram_handle));
+      keys.forEach(function (k) { if (k) push(byKey, k, c.id); });
+    });
+    S.dupes = new Map();
+    byKey.forEach(function (ids) {
+      var u = Array.from(new Set(ids)); if (u.length < 2) return;
+      u.forEach(function (id) { var s = S.dupes.get(id) || new Set(); u.forEach(function (o) { if (o !== id) s.add(o); }); S.dupes.set(id, s); });
+    });
+  }
+  function nOf(gid) { return (S.cOfG.get(gid) || []).length; }
+  function gsOf(cid) { return (S.gOfC.get(cid) || []).length; }
+  function uniqOf(gid) { return (S.cOfG.get(gid) || []).filter(function (c) { return gsOf(c) === 1; }).length; }
+  function load() {
+    return sql(LOAD_SQL).then(function (rows) {
+      var d = rows[0] && rows[0].data;
+      if (!d || typeof d !== 'object') throw { code: 'parse', message: 'Het antwoord van de database kon niet worden gelezen.' };
+      S.data = { groups: d.groups || [], creators: d.creators || [], gc: d.gc || [], links: d.links || [], fields: d.fields || [], values: d.values || [] };
+      index(); S.ready = true; S.err = null; S.last = Date.now();
+    });
+  }
+  function errText(e) {
+    var c = e && e.code, m = String((e && e.message) || '');
+    switch (c) {
+      case 'no_mcp': return 'Deze weergave kan je Supabase-koppeling niet gebruiken. Open dit dashboard op claude.ai in je browser en probeer het daar opnieuw.';
+      case 'server_not_connected': return 'Supabase is niet verbonden. Voeg Supabase toe in Claude onder Instellingen, Connectors.';
+      case 'needs_reauth': return 'De Supabase-koppeling is verlopen. Verbind Supabase opnieuw in Claude onder Instellingen, Connectors.';
+      case 'not_in_manifest': case 'approval_required': case 'consent_required': case 'not_granted':
+        return 'Er is geen toestemming om Supabase te gebruiken. Kies Opnieuw proberen en sta het toe.';
+      case 'selection_required': return 'Je hebt meerdere Supabase-koppelingen. Kies er één wanneer Claude erom vraagt.';
+      case 'blocked_by_policy': return 'Je organisatie blokkeert deze actie in Supabase.';
+      case 'server_unavailable': case 'upstream_error': return 'Supabase reageert niet. Probeer het zo opnieuw.';
+      case 'tool_error':
+        if (/creators_handle_uniq/.test(m)) return 'Deze Telegram-handle hoort al bij een andere creator. Gebruik Samenvoegen bij die creator als het dezelfde persoon is.';
+        if (/group_links_pair_uniq/.test(m)) return 'Deze twee groepen zijn al gekoppeld.';
+        return 'De database gaf een fout: ' + m.slice(0, 220);
+      case 'parse': return m || 'Onverwacht antwoord.';
+      default: return 'Er ging iets mis' + (c ? ' (' + c + ')' : '') + '.';
+    }
+  }
+  function task(fn, ok) {
+    S.busy++; syncUI();
+    return Promise.resolve().then(fn).then(load).then(function () { if (ok) toast(ok); return true; })
+      .catch(function (e) { toast(errText(e), 'err'); return false; })
+      .then(function (r) { S.busy--; syncUI(); return r; });
+  }
+  function toast(msg, kind) {
+    var t = $('#toast'); t.textContent = msg; t.className = kind === 'err' ? 'err' : ''; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, kind === 'err' ? 7000 : 3500);
+  }
+  function arm(key, btn) {
+    if (S.armed === key) { S.armed = null; return true; }
+    S.armed = key; btn.dataset.orig = btn.textContent; btn.textContent = 'Zeker weten?'; btn.classList.add('armed');
+    clearTimeout(S.armT);
+    S.armT = setTimeout(function () {
+      S.armed = null;
+      if (btn.isConnected) { btn.textContent = btn.dataset.orig; btn.classList.remove('armed'); }
+    }, 5000);
+    return false;
+  }
+  // niet-opgeslagen wijzigingen: eerste klik waarschuwt, tweede klik gaat door
+  function leave(fn) {
+    if (!S.dirty || S.leaveArmed) { S.leaveArmed = false; S.dirty = false; fn(); return; }
+    S.leaveArmed = true;
+    toast('Je hebt wijzigingen die nog niet zijn opgeslagen. Klik nog een keer om ze weg te gooien, of sla eerst op.', 'err');
+    clearTimeout(S.leaveT); S.leaveT = setTimeout(function () { S.leaveArmed = false; }, 5000);
+  }
+
+  /* ---------- weergave ---------- */
+  function syncUI() {
+    var cls = 'good', txt;
+    if (S.busy) { cls = 'warn'; txt = 'Bezig met opslaan…'; }
+    else if (S.err && !S.ready) { cls = 'crit'; txt = 'Geen verbinding'; }
+    else if (S.last) { txt = 'Dashboardpersonal · bijgewerkt ' + new Date(S.last).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); }
+    else { cls = 'warn'; txt = 'Verbinden…'; }
+    $('#sync').innerHTML = '<span class="dot ' + cls + '"></span><span>' + esc(txt) + '</span>' +
+      (S.ready ? '<button class="btn small" data-act="refresh">Verversen</button>' : '');
+  }
+  function tabsHtml() {
+    var n = { overzicht: '', groepen: S.data.groups.length, creators: S.data.creators.length, instellingen: '' };
+    var label = { overzicht: 'Overzicht', groepen: 'Groepen', creators: 'Creators', instellingen: 'Instellingen' };
+    $('#tabs').innerHTML = VIEWS.map(function (v) {
+      return '<a href="#' + v + '" data-tab="' + v + '"' + (S.view === v ? ' aria-current="page"' : '') + '>' + label[v] +
+        (S.ready && n[v] !== '' ? '<span class="count">' + n[v] + '</span>' : '') + '</a>';
+    }).join('');
+  }
+  function errorPanel() {
+    var code = S.err && S.err.code ? S.err.code : 'onbekend';
+    var msg = S.err && S.err.message ? String(S.err.message).slice(0, 200) : '';
+    return '<div class="panel"><h2>Geen toegang tot de database</h2><p>' + esc(errText(S.err)) + '</p>' +
+      '<p class="muted small">Technische code: <code class="k">' + esc(code) + '</code>' + (msg ? ' · ' + esc(msg) : '') + '</p>' +
+      '<div class="actions"><button class="btn primary" data-act="retry">Opnieuw proberen</button></div></div>';
+  }
+  function emptyState() {
+    return '<div class="empty"><h2>Nog niets in je overzicht</h2>' +
+      '<p>Maak je eerste Telegram-groep aan, of importeer een lijst. Daarna zie je hier per creator in welke groepen die zit, welke groepen elkaar overlappen en wat je per creator betaalt.</p>' +
+      '<div class="actions"><button class="btn primary" data-act="new-group">Eerste groep toevoegen</button>' +
+      '<button class="btn" data-act="go-import">Bestand importeren</button></div></div>';
+  }
+  function seg(id, cur, opts) {
+    return '<div class="seg" role="group">' + opts.map(function (o) {
+      return '<button type="button" data-seg="' + id + '" data-v="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + esc(o[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+  function gLink(g) { return '<button class="link" data-act="open-group" data-id="' + esc(g.id) + '">' + esc(g.name) + '</button>'; }
+  function cLink(c, strong) { return '<button class="link' + (strong ? ' strong' : '') + '" data-act="open-creator" data-id="' + esc(c.id) + '">' + esc(c.name) + '</button>'; }
+
+  /* overzicht */
+  function viewOverzicht() {
+    var d = S.data;
+    if (!d.groups.length && !d.creators.length) return emptyState();
+    var monthly = 0, once = 0, active = 0;
+    d.groups.forEach(function (g) {
+      if (g.status === 'closed') return;
+      if (g.status !== 'paused') active++;
+      monthly += monthlyOf(g);
+      if (g.entry_fee_period === 'one_time') once += Number(g.entry_fee) || 0;
+    });
+    var multi = d.creators.filter(function (c) { return gsOf(c.id) >= 2; }).length;
+    var strip = '<div class="strip">' +
+      '<div><div class="v">' + active + '<span class="muted small"> / ' + d.groups.length + '</span></div><div class="l">Actieve groepen</div></div>' +
+      '<div><div class="v">' + d.creators.length + '</div><div class="l">Creators</div></div>' +
+      '<div><div class="v">' + multi + '</div><div class="l">In 2+ groepen</div></div>' +
+      '<div><div class="v">' + esc(eur.format(monthly)) + '</div><div class="l">Entree per maand</div></div>' +
+      '<div><div class="v">' + esc(eur.format(monthly * 12)) + '</div><div class="l">Per jaar</div></div>' +
+      '<div><div class="v">' + esc(eur.format(once)) + '</div><div class="l">Eenmalige entree</div></div></div>';
+    var links = '';
+    if (d.links.length) {
+      links = '<section class="stack tight"><div class="sechead"><h2>Gekoppelde groepen</h2></div><div class="chips">' +
+        d.links.map(function (l) {
+          var a = S.gById.get(l.group_a), b = S.gById.get(l.group_b); if (!a || !b) return '';
+          return '<span class="chip plain">' + gLink(a) + '&nbsp;↔&nbsp;' + gLink(b) +
+            (l.relation ? '<span class="rel">' + esc(l.relation) + '</span>' : '') + '</span>';
+        }).join('') + '</div></section>';
+    }
+    return '<div class="stack">' + strip + issuesHtml() +
+      '<section class="stack tight"><div class="toolbar"><div class="sechead"><h2>Wie zit waar</h2><p>Elke rij is een creator, elke kolom een groep. Klik op een vakje om iemand toe te voegen of weg te halen. Groen betekent: alleen in deze groep te vinden.</p></div>' +
+      '<div class="actions"><input id="cq" type="search" placeholder="Zoek creator" value="' + esc(S.cq) + '" aria-label="Zoek creator">' +
+      '<select id="msort" class="compact" aria-label="Sorteren">' + opt('count', 'Meeste groepen eerst', S.mSort) + opt('name', 'Op naam', S.mSort) + '</select>' +
+      '<label class="check"><input id="multi" type="checkbox"' + (S.multiOnly ? ' checked' : '') + '> Alleen 2+ groepen</label>' +
+      '<label class="check"><input id="hideclosed" type="checkbox"' + (S.hideClosed ? ' checked' : '') + '> Opgeheven verbergen</label></div></div>' +
+      '<div id="matrix">' + matrixHtml() + '</div></section>' + valueHtml() + overlapHtml() + links + '</div>';
+  }
+  function issuesHtml() {
+    var d = S.data, out = [];
+    function chipsOf(list, fn) {
+      var more = list.length > 8 ? '<span class="muted small">en nog ' + (list.length - 8) + '</span>' : '';
+      return '<div class="chips">' + list.slice(0, 8).map(function (x) { return '<span class="chip plain">' + fn(x) + '</span>'; }).join('') + more + '</div>';
+    }
+    var live = d.groups.filter(function (g) { return g.status !== 'closed'; });
+    var noLink = live.filter(function (g) { return !safeUrl(g.telegram_url); });
+    var noCreators = live.filter(function (g) { return !nOf(g.id); });
+    var orphans = d.creators.filter(function (c) { return !gsOf(c.id); });
+    var dup = d.creators.filter(function (c) { return S.dupes.has(c.id); });
+    if (dup.length) out.push(['Mogelijk dubbele creators', 'warn', dup.length, 'Zelfde naam of handle. Open er één en kies Samenvoegen als het dezelfde persoon is.', chipsOf(dup, function (c) { return cLink(c) + (c.telegram_handle ? '<span class="rel">' + esc(c.telegram_handle) + '</span>' : ''); })]);
+    if (noCreators.length) out.push(['Groepen zonder creators', 'warn', noCreators.length, '', chipsOf(noCreators, gLink)]);
+    if (orphans.length) out.push(['Creators in geen enkele groep', '', orphans.length, '', chipsOf(orphans, function (c) { return cLink(c); })]);
+    if (noLink.length) out.push(['Groepen zonder Telegram-link', '', noLink.length, '', chipsOf(noLink, gLink)]);
+    if (!out.length) return '';
+    return '<section class="panel"><div class="sechead"><h2>Aandachtspunten</h2></div><div class="issues">' + out.map(function (o) {
+      return '<div class="issue"><div class="ih">' + esc(o[0]) + '<span class="pill ' + o[1] + '">' + o[2] + '</span></div>' +
+        (o[3] ? '<p class="muted small">' + esc(o[3]) + '</p>' : '') + o[4] + '</div>';
+    }).join('') + '</div></section>';
+  }
+  function matrixGroups() {
+    return S.data.groups.filter(function (g) { return !S.hideClosed || g.status !== 'closed'; });
+  }
+  function matrixHtml() {
+    var groups = matrixGroups(), creators = S.data.creators;
+    if (!creators.length) return '<p class="muted pad">Nog geen creators. Voeg ze toe bij een groep of via importeren.</p>';
+    if (!groups.length) return '<p class="muted pad">Geen groepen om te tonen.</p>';
+    var q = S.cq.trim().toLowerCase();
+    var rows = creators.map(function (c) { return { c: c, n: gsOf(c.id) }; })
+      .filter(function (r) { return (!S.multiOnly || r.n >= 2) && (!q || (r.c.name + ' ' + (r.c.telegram_handle || '')).toLowerCase().indexOf(q) >= 0); });
+    rows.sort(function (a, b) { return (S.mSort === 'count' ? b.n - a.n : 0) || a.c.name.localeCompare(b.c.name, 'nl'); });
+    if (!rows.length) return '<p class="muted pad">Geen creators gevonden met dit filter.</p>';
+    var head = groups.map(function (g) {
+      var st = g.status !== 'active' && ST[g.status] ? '<span class="st">' + esc(ST[g.status][0]) + '</span>' : '';
+      return '<th class="gh" scope="col"><button class="link" data-act="open-group" data-id="' + esc(g.id) + '" title="' + esc(g.name) + '">' + esc(g.name) + '</button>' + st + '</th>';
+    }).join('');
+    var body = rows.map(function (r) {
+      var c = r.c;
+      return '<tr><th class="sticky" scope="row">' + cLink(c, true) +
+        '<span class="pill ' + (r.n >= 2 ? 'accent' : '') + '">' + r.n + '</span>' +
+        (c.telegram_handle ? '<div class="handle">' + esc(c.telegram_handle) + '</div>' : '') + '</th>' +
+        groups.map(function (g) {
+          var on = S.member.has(g.id + '|' + c.id);
+          var lbl = on ? esc(c.name) + ' uit ' + esc(g.name) + ' halen' : esc(c.name) + ' toevoegen aan ' + esc(g.name);
+          return '<td><button class="cellbtn" data-act="toggle-m" data-g="' + esc(g.id) + '" data-c="' + esc(c.id) + '" aria-pressed="' + on + '" aria-label="' + lbl + '" title="' + lbl + '">' +
+            '<span class="mk' + (on ? (r.n === 1 ? ' solo' : '') : ' off') + '"></span></button></td>';
+        }).join('') + '</tr>';
+    }).join('');
+    var foot = '<tr><th class="sticky" scope="row">Creators · uniek</th>' + groups.map(function (g) {
+      return '<td class="num">' + nOf(g.id) + ' · ' + uniqOf(g.id) + '</td>';
+    }).join('') + '</tr>';
+    return '<div class="matrix-wrap"><table class="matrix"><thead><tr><th class="sticky" scope="col">Creator</th>' + head + '</tr></thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>';
+  }
+  function valueHtml() {
+    var paid = S.data.groups.filter(function (g) { return g.status !== 'closed' && monthlyOf(g) > 0; })
+      .map(function (g) { var n = nOf(g.id); return { g: g, m: monthlyOf(g), n: n, u: uniqOf(g.id), pc: n ? monthlyOf(g) / n : null }; });
+    if (!paid.length) return '';
+    paid.sort(function (a, b) { return b.m - a.m; });
+    var max = paid[0].m || 1;
+    return '<section class="stack tight"><div class="sechead"><h2>Wat je per groep betaalt</h2><p>Omgerekend naar een bedrag per maand. Uniek zijn de creators die je nergens anders hebt; zonder unieke creators is een groep makkelijker te missen.</p></div>' +
+      '<div class="panel" style="padding:6px 8px"><div class="tbl"><table><thead><tr><th>Groep</th><th class="r">Per maand</th><th class="barcell" aria-hidden="true"></th><th class="r">Creators</th><th class="r">Uniek</th><th class="r">Per creator</th></tr></thead><tbody>' +
+      paid.map(function (r) {
+        return '<tr><td>' + gLink(r.g) + '</td><td class="r">' + esc(eur.format(r.m)) + '</td>' +
+          '<td class="barcell" aria-hidden="true"><div class="bar" style="width:' + Math.max(2, Math.round(r.m / max * 100)) + '%"></div></td>' +
+          '<td class="r">' + r.n + '</td><td class="r">' + (r.n && !r.u ? '<span class="pill warn">0</span>' : r.u) + '</td>' +
+          '<td class="r">' + (r.pc == null ? '—' : esc(eur.format(r.pc))) + '</td></tr>';
+      }).join('') + '</tbody></table></div></div></section>';
+  }
+  function overlapHtml() {
+    var pairs = new Map();
+    S.data.creators.forEach(function (c) {
+      var gs = (S.gOfC.get(c.id) || []).filter(function (id) { var g = S.gById.get(id); return g && g.status !== 'closed'; }).sort();
+      for (var i = 0; i < gs.length; i++) for (var j = i + 1; j < gs.length; j++) push(pairs, gs[i] + '|' + gs[j], c.id);
+    });
+    if (!pairs.size) return '';
+    var list = [];
+    pairs.forEach(function (cs, k) {
+      var p = k.split('|'), a = S.gById.get(p[0]), b = S.gById.get(p[1]);
+      var small = Math.min(nOf(a.id), nOf(b.id)) || 1;
+      list.push({ a: a, b: b, cs: cs, pct: Math.round(cs.length / small * 100) });
+    });
+    list.sort(function (x, y) { return y.pct - x.pct || y.cs.length - x.cs.length; });
+    return '<section class="stack tight"><div class="sechead"><h2>Overlap tussen groepen</h2><p>Groepen die veel dezelfde creators hebben. Het percentage is het deel van de kleinste groep dat ook in de andere zit.</p></div>' +
+      '<div class="panel" style="padding:6px 8px"><div class="tbl"><table><thead><tr><th>Groepen</th><th class="r">Gedeeld</th><th class="r">Overlap</th><th>Creators</th></tr></thead><tbody>' +
+      list.slice(0, 15).map(function (r) {
+        var names = r.cs.slice(0, 4).map(function (id) { return esc(S.cById.get(id).name); }).join(', ') + (r.cs.length > 4 ? ' +' + (r.cs.length - 4) : '');
+        return '<tr><td>' + gLink(r.a) + ' ↔ ' + gLink(r.b) + '</td><td class="r">' + r.cs.length + '</td>' +
+          '<td class="r"><span class="pill ' + (r.pct >= 75 ? 'warn' : r.pct >= 40 ? 'accent' : '') + '">' + r.pct + '%</span></td><td class="muted small">' + names + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      (list.length > 15 ? '<p class="muted small" style="padding:6px 10px">En nog ' + (list.length - 15) + ' paren met minder overlap.</p>' : '') + '</div></section>';
+  }
+
+  /* groepen */
+  function groupRows() {
+    var q = S.q.trim().toLowerCase();
+    var list = S.data.groups.filter(function (g) {
+      if (S.gStatus !== 'all' && g.status !== S.gStatus) return false;
+      if (!q) return true;
+      var extra = S.data.fields.map(function (f) { var v = S.vals.get(g.id + '|' + f.id); return v == null ? '' : String(v); }).join(' ');
+      return [g.name, g.owner_name, g.content_type, g.upload_frequency, g.notes, extra].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+    var by = {
+      name: function (a, b) { return a.name.localeCompare(b.name, 'nl'); },
+      price: function (a, b) { return monthlyOf(b) - monthlyOf(a) || (Number(b.entry_fee) || 0) - (Number(a.entry_fee) || 0); },
+      members: function (a, b) { return (b.member_count || 0) - (a.member_count || 0); },
+      creators: function (a, b) { return nOf(b.id) - nOf(a.id); },
+      recent: function (a, b) { return String(b.updated_at || '').localeCompare(String(a.updated_at || '')); }
+    }[S.gSort];
+    return list.sort(function (a, b) { return by(a, b) || a.name.localeCompare(b.name, 'nl'); });
+  }
+  function groupList() {
+    var all = S.data.groups;
+    if (!all.length) return '<p class="muted pad">Nog geen groepen. Klik op Nieuwe groep om te beginnen.</p>';
+    var list = groupRows();
+    if (!list.length) return '<p class="muted pad">Niets gevonden.</p>';
+    return (list.length !== all.length ? '<p class="listcount">' + list.length + ' van ' + all.length + '</p>' : '') + list.map(function (g) {
+      var st = ST[g.status] || [g.status || '', ''], n = nOf(g.id);
+      return '<button class="item" data-act="open-group" data-id="' + esc(g.id) + '" aria-current="' + (S.gSel === g.id && !S.gNew) + '">' +
+        '<span class="t">' + esc(g.name) + '</span><span class="pill ' + st[1] + '">' + esc(st[0]) + '</span>' +
+        '<span class="m">' + esc(g.owner_name || 'Eigenaar onbekend') + ' · ' + esc(feeText(g)) + ' · ' + plural(n, 'creator', 'creators') +
+        (n ? ' (' + uniqOf(g.id) + ' uniek)' : '') + '</span>' +
+        (g.upload_frequency || g.content_type ? '<span class="m">' + esc([g.content_type, g.upload_frequency].filter(Boolean).join(' · ')) + '</span>' : '') + '</button>';
+    }).join('');
+  }
+  function fld(id, label, inner, hint) { return '<div class="field"><label for="' + id + '">' + esc(label) + '</label>' + inner + (hint ? '<span class="hint">' + esc(hint) + '</span>' : '') + '</div>'; }
+  function inp(id, type, val, extra) { return '<input id="' + id + '" type="' + type + '" value="' + esc(val == null ? '' : val) + '" ' + (extra || '') + '>'; }
+  function opt(v, label, cur) { return '<option value="' + esc(v) + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + esc(label) + '</option>'; }
+
+  function cfInput(f, val) {
+    var id = 'cf-' + f.id;
+    if (f.field_type === 'number') return inp(id, 'number', val, 'step="any"');
+    if (f.field_type === 'date') return inp(id, 'date', val);
+    if (f.field_type === 'url') return inp(id, 'url', val, 'placeholder="https://"');
+    if (f.field_type === 'boolean') {
+      var b = val === true ? 'true' : val === false ? 'false' : '';
+      return '<select id="' + id + '">' + opt('', '—', b) + opt('true', 'Ja', b) + opt('false', 'Nee', b) + '</select>';
+    }
+    if (f.field_type === 'select') {
+      var o = Array.isArray(f.options) ? f.options.slice() : [];
+      if (val != null && val !== '' && o.indexOf(val) < 0) o.push(val);
+      return '<select id="' + id + '">' + opt('', '—', val == null ? '' : val) + o.map(function (x) { return opt(x, x, val == null ? '' : val); }).join('') + '</select>';
+    }
+    return inp(id, 'text', val);
+  }
+  function groupForm(g) {
+    var isNew = !g; g = g || { status: 'active', entry_fee_period: 'monthly' };
+    var tg = safeUrl(g.telegram_url);
+    var h = '<div class="panel" id="gform" data-gid="' + esc(g.id || '') + '">' +
+      '<div class="formhead"><button class="btn back" data-act="close-group">← Terug</button><h2>' + (isNew ? 'Nieuwe groep' : esc(g.name)) + '</h2>' +
+      (tg ? '<a class="btn small" href="' + esc(tg) + '" target="_blank" rel="noopener noreferrer">Open in Telegram</a>' : '') + '</div>';
+    if (!isNew) {
+      var n = nOf(g.id), m = monthlyOf(g);
+      h += '<div class="strip mini">' +
+        '<div><div class="v">' + esc(m ? eur.format(m) : feeText(g)) + '</div><div class="l">' + (m ? 'Per maand' : 'Entree') + '</div></div>' +
+        '<div><div class="v">' + n + '</div><div class="l">Creators</div></div>' +
+        '<div><div class="v">' + uniqOf(g.id) + '</div><div class="l">Alleen hier</div></div>' +
+        '<div><div class="v">' + (m && n ? esc(eur.format(m / n)) : '—') + '</div><div class="l">Per creator</div></div></div>';
+    }
+    h += '<div class="mainf" data-key="g:' + esc(g.id || 'new') + '"><div class="grid2">' +
+      fld('g-name', 'Naam', inp('g-name', 'text', g.name, 'autocomplete="off"')) +
+      fld('g-url', 'Telegram-link', inp('g-url', 'text', g.telegram_url, 'placeholder="t.me/…" autocomplete="off"')) +
+      fld('g-owner', 'Eigenaar', inp('g-owner', 'text', g.owner_name, 'autocomplete="off" list="owner-list"') +
+        '<datalist id="owner-list">' + Array.from(new Set(S.data.groups.map(function (x) { return x.owner_name; }).filter(Boolean))).map(function (o) { return '<option value="' + esc(o) + '">'; }).join('') + '</datalist>') +
+      fld('g-status', 'Status', '<select id="g-status">' + opt('active', 'Actief', g.status) + opt('paused', 'Gepauzeerd', g.status) + opt('closed', 'Opgeheven', g.status) + '</select>') +
+      fld('g-fee', 'Entree (euro)', inp('g-fee', 'number', g.entry_fee, 'step="0.01" min="0" inputmode="decimal" placeholder="0 = gratis"')) +
+      fld('g-per', 'Betaling', '<select id="g-per">' + opt('monthly', 'Per maand', g.entry_fee_period) + opt('yearly', 'Per jaar', g.entry_fee_period) + opt('one_time', 'Eenmalig', g.entry_fee_period) + '</select>') +
+      fld('g-content', 'Wat staat erin', inp('g-content', 'text', g.content_type, 'placeholder="Bijv. foto’s, video’s, nieuws" list="content-list"') +
+        '<datalist id="content-list">' + Array.from(new Set(S.data.groups.map(function (x) { return x.content_type; }).filter(Boolean))).map(function (o) { return '<option value="' + esc(o) + '">'; }).join('') + '</datalist>') +
+      fld('g-freq', 'Hoe vaak nieuwe content', inp('g-freq', 'text', g.upload_frequency, 'list="freq-list" placeholder="Bijv. dagelijks"') +
+        '<datalist id="freq-list"><option value="Dagelijks"><option value="Meerdere keren per week"><option value="Wekelijks"><option value="Maandelijks"><option value="Onregelmatig"></datalist>') +
+      fld('g-members', 'Aantal leden', inp('g-members', 'number', g.member_count, 'min="0" inputmode="numeric"')) +
+      '</div>' + fld('g-notes', 'Notities', '<textarea id="g-notes">' + esc(g.notes || '') + '</textarea>');
+    if (S.data.fields.length) {
+      h += '<div class="sub-sec"><h3>Eigen velden</h3><div class="grid2">' + S.data.fields.map(function (f) {
+        var v = S.vals.get(g.id + '|' + f.id);
+        return fld('cf-' + f.id, f.label, cfInput(f, v));
+      }).join('') + '</div></div>';
+    }
+    h += '</div><div class="actions"><button class="btn primary" data-act="save-group">' + (isNew ? 'Groep aanmaken' : 'Opslaan') + '</button>' +
+      (isNew ? '' : '<button class="btn" data-act="dup-group" data-id="' + esc(g.id) + '">Dupliceren</button><button class="btn danger" data-act="delete-group" data-id="' + esc(g.id) + '">Groep verwijderen</button>') + '</div>';
+    if (isNew) return h + '<p class="muted small">Sla de groep eerst op. Daarna kun je creators en gekoppelde groepen toevoegen.</p></div>';
+
+    var members = (S.cOfG.get(g.id) || []).map(function (cid) { return S.cById.get(cid); }).filter(Boolean)
+      .sort(function (a, b) { return a.name.localeCompare(b.name, 'nl'); });
+    var avail = S.data.creators.filter(function (c) { return !S.member.has(g.id + '|' + c.id); });
+    h += '<div class="sub-sec"><h3>Creators in deze groep <span class="pill">' + members.length + '</span></h3>' +
+      (members.length ? '<div class="tbl"><table><thead><tr><th>Creator</th><th>Rol</th><th class="r">Groepen</th><th></th></tr></thead><tbody>' + members.map(function (c) {
+        var k = g.id + '|' + c.id, ng = gsOf(c.id);
+        return '<tr><td>' + cLink(c, true) + (c.telegram_handle ? '<span class="rel">' + esc(c.telegram_handle) + '</span>' : '') + '</td>' +
+          '<td><input class="role" id="role-' + esc(c.id) + '" data-g="' + esc(g.id) + '" data-c="' + esc(c.id) + '" type="text" value="' + esc(S.role.get(k) || '') + '" placeholder="—" aria-label="Rol van ' + esc(c.name) + '" autocomplete="off"></td>' +
+          '<td class="r">' + (ng === 1 ? '<span class="pill good">alleen hier</span>' : ng) + '</td>' +
+          '<td class="r"><button class="btn icon" data-act="rm-gc" data-g="' + esc(g.id) + '" data-c="' + esc(c.id) + '" aria-label="Haal ' + esc(c.name) + ' uit deze groep" title="Uit groep halen">×</button></td></tr>';
+      }).join('') + '</tbody></table></div><p class="muted small">Een rol wordt opgeslagen zodra je het vakje verlaat.</p>' : '<p class="muted">Nog geen creators.</p>') +
+      (avail.length ? '<div class="inline"><select id="gc-add" aria-label="Bestaande creator"><option value="">Bestaande creator kiezen…</option>' +
+        avail.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + (c.telegram_handle ? ' (' + esc(c.telegram_handle) + ')' : '') + '</option>'; }).join('') +
+        '</select><input id="gc-role" class="narrow" type="text" placeholder="Rol (optioneel)" aria-label="Rol" autocomplete="off"><button class="btn" data-act="add-gc" data-g="' + esc(g.id) + '">Toevoegen</button></div>' : '') +
+      '<div class="inline"><input id="qc-name" type="text" placeholder="Nieuwe creator: naam" aria-label="Naam nieuwe creator" autocomplete="off">' +
+      '<input id="qc-handle" class="narrow" type="text" placeholder="@handle" aria-label="Handle nieuwe creator" autocomplete="off">' +
+      '<button class="btn" data-act="quick-creator" data-g="' + esc(g.id) + '">Aanmaken en toevoegen</button></div></div>';
+
+    var linked = S.data.links.filter(function (l) { return l.group_a === g.id || l.group_b === g.id; });
+    var linkedIds = new Set(linked.map(function (l) { return l.group_a === g.id ? l.group_b : l.group_a; }));
+    var others = S.data.groups.filter(function (x) { return x.id !== g.id && !linkedIds.has(x.id); });
+    h += '<div class="sub-sec"><h3>Gekoppelde groepen <span class="pill">' + linked.length + '</span></h3>' +
+      (linked.length ? '<div class="chips">' + linked.map(function (l) {
+        var oid = l.group_a === g.id ? l.group_b : l.group_a, o = S.gById.get(oid); if (!o) return '';
+        return '<span class="chip">' + gLink(o) + (l.relation ? '<span class="rel">' + esc(l.relation) + '</span>' : '') +
+          '<button class="x" data-act="rm-link" data-id="' + esc(l.id) + '" aria-label="Koppeling met ' + esc(o.name) + ' verwijderen">×</button></span>';
+      }).join('') + '</div>' : '<p class="muted">Nog niet gekoppeld aan een andere groep.</p>') +
+      (others.length ? '<div class="inline"><select id="lk-group" aria-label="Groep om aan te koppelen"><option value="">Groep kiezen…</option>' +
+        others.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('') + '</select>' +
+        '<input id="lk-rel" type="text" placeholder="Verband, bijv. VIP-versie" aria-label="Verband" autocomplete="off">' +
+        '<button class="btn" data-act="add-link" data-g="' + esc(g.id) + '">Koppelen</button></div>' : '') + '</div>';
+    return h + '</div>';
+  }
+  function viewGroepen() {
+    var g = S.gNew ? null : (S.gSel ? S.gById.get(S.gSel) : null);
+    var detail = S.gNew ? groupForm(null) : (g ? groupForm(g) : '');
+    return '<div class="split' + (detail ? ' has-detail' : '') + '"><section class="listcol">' +
+      '<div class="listhead"><input id="gq" type="search" placeholder="Zoek groep, eigenaar of content" value="' + esc(S.q) + '" aria-label="Zoek groep">' +
+      '<button class="btn primary" data-act="new-group">Nieuwe groep</button></div>' +
+      '<div class="listfilters">' + seg('gStatus', S.gStatus, [['all', 'Alle'], ['active', 'Actief'], ['paused', 'Gepauzeerd'], ['closed', 'Opgeheven']]) +
+      '<select id="gsort" class="compact" aria-label="Sorteren">' + opt('name', 'Naam', S.gSort) + opt('price', 'Duurste eerst', S.gSort) + opt('creators', 'Meeste creators', S.gSort) + opt('members', 'Meeste leden', S.gSort) + opt('recent', 'Laatst gewijzigd', S.gSort) + '</select></div>' +
+      '<div id="glist">' + groupList() + '</div></section>' +
+      '<section class="detailcol">' + (detail || (S.gSel ? '<div class="detail-hint">Deze groep bestaat niet meer.</div>' : '<div class="detail-hint">Kies een groep in de lijst of maak een nieuwe aan.</div>')) + '</section></div>';
+  }
+
+  /* creators */
+  function creatorRows() {
+    var q = S.crq.trim().toLowerCase();
+    var list = S.data.creators.filter(function (c) {
+      var n = gsOf(c.id);
+      if (S.cFilter === 'multi' && n < 2) return false;
+      if (S.cFilter === 'none' && n) return false;
+      if (S.cFilter === 'dupes' && !S.dupes.has(c.id)) return false;
+      return !q || (c.name + ' ' + (c.telegram_handle || '') + ' ' + (c.notes || '')).toLowerCase().indexOf(q) >= 0;
+    });
+    return list.sort(function (a, b) { return (S.cSort === 'count' ? gsOf(b.id) - gsOf(a.id) : 0) || a.name.localeCompare(b.name, 'nl'); });
+  }
+  function creatorList() {
+    var all = S.data.creators;
+    if (!all.length) return '<p class="muted pad">Nog geen creators. Klik op Nieuwe creator.</p>';
+    var list = creatorRows();
+    if (!list.length) return '<p class="muted pad">Niets gevonden.</p>';
+    return (list.length !== all.length ? '<p class="listcount">' + list.length + ' van ' + all.length + '</p>' : '') + list.map(function (c) {
+      var gs = (S.gOfC.get(c.id) || []).map(function (id) { return S.gById.get(id); }).filter(Boolean);
+      return '<button class="item" data-act="open-creator" data-id="' + esc(c.id) + '" aria-current="' + (S.cSel === c.id && !S.cNew) + '">' +
+        '<span class="t">' + esc(c.name) + (S.dupes.has(c.id) ? '<span class="pill warn">dubbel?</span>' : '') + '</span><span class="pill ' + (gs.length >= 2 ? 'accent' : '') + '">' + plural(gs.length, 'groep', 'groepen') + '</span>' +
+        '<span class="m">' + esc(c.telegram_handle || 'Geen handle') + (gs.length ? ' · ' + esc(gs.slice(0, 3).map(function (g) { return g.name; }).join(', ')) + (gs.length > 3 ? ' +' + (gs.length - 3) : '') : '') + '</span></button>';
+    }).join('');
+  }
+  function creatorForm(c) {
+    var isNew = !c; c = c || {};
+    var pl = plinks(c);
+    var h = '<div class="panel" id="cform" data-cid="' + esc(c.id || '') + '">' +
+      '<div class="formhead"><button class="btn back" data-act="close-creator">← Terug</button><h2>' + (isNew ? 'Nieuwe creator' : esc(c.name)) + '</h2></div>' +
+      (pl.length ? '<div class="chips">' + pl.map(function (l) { return '<a class="chip plain ext" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.label) + ' ↗</a>'; }).join('') + '</div>' : '') +
+      '<div class="mainf" data-key="c:' + esc(c.id || 'new') + '"><div class="grid2">' + fld('c-name', 'Naam', inp('c-name', 'text', c.name, 'autocomplete="off"')) +
+      fld('c-handle', 'Telegram-handle', inp('c-handle', 'text', c.telegram_handle, 'placeholder="@handle" autocomplete="off"')) + '</div>' +
+      fld('c-links', 'Andere platforms', '<textarea id="c-links" rows="3" placeholder="Instagram | https://instagram.com/naam&#10;https://x.com/naam">' +
+        esc(pl.map(function (l) { return (l.label !== hostOf(l.url) ? l.label + ' | ' : '') + l.url; }).join('\n')) + '</textarea>', 'Eén link per regel. Zet er een naam voor met een | als je wilt.') +
+      fld('c-notes', 'Notities', '<textarea id="c-notes">' + esc(c.notes || '') + '</textarea>') + '</div>' +
+      '<div class="actions"><button class="btn primary" data-act="save-creator">' + (isNew ? 'Creator aanmaken' : 'Opslaan') + '</button>' +
+      (isNew ? '' : '<button class="btn danger" data-act="delete-creator" data-id="' + esc(c.id) + '">Creator verwijderen</button>') + '</div>';
+    if (isNew) return h + '<p class="muted small">Sla de creator eerst op. Daarna kun je deze creator aan groepen toevoegen.</p></div>';
+    var gs = (S.gOfC.get(c.id) || []).map(function (id) { return S.gById.get(id); }).filter(Boolean)
+      .sort(function (a, b) { return a.name.localeCompare(b.name, 'nl'); });
+    var avail = S.data.groups.filter(function (g) { return !S.member.has(g.id + '|' + c.id); });
+    var spend = gs.reduce(function (s, g) { return g.status === 'closed' ? s : s + monthlyOf(g); }, 0);
+    h += '<div class="sub-sec"><h3>Zit in deze groepen <span class="pill">' + gs.length + '</span></h3>' +
+      (gs.length ? '<div class="chips">' + gs.map(function (g) {
+        var r = S.role.get(g.id + '|' + c.id), st = g.status !== 'active' && ST[g.status] ? ST[g.status] : null;
+        return '<span class="chip">' + gLink(g) + (r ? '<span class="rel">' + esc(r) + '</span>' : '') + (st ? '<span class="pill ' + st[1] + '">' + esc(st[0]) + '</span>' : '') +
+          '<button class="x" data-act="rm-cg" data-g="' + esc(g.id) + '" data-c="' + esc(c.id) + '" aria-label="Haal uit ' + esc(g.name) + '">×</button></span>';
+      }).join('') + '</div>' + (spend ? '<p class="muted small">Samen ' + esc(eur.format(spend)) + ' per maand aan groepen waar deze creator in zit.</p>' : '') : '<p class="muted">Zit nog in geen enkele groep.</p>') +
+      (avail.length ? '<div class="inline"><select id="cg-add" aria-label="Groep"><option value="">Groep kiezen…</option>' +
+        avail.map(function (g) { return '<option value="' + esc(g.id) + '">' + esc(g.name) + '</option>'; }).join('') +
+        '</select><input id="cg-role" class="narrow" type="text" placeholder="Rol (optioneel)" aria-label="Rol" autocomplete="off"><button class="btn" data-act="add-cg" data-c="' + esc(c.id) + '">Toevoegen aan groep</button></div>' : '') + '</div>';
+    var others = S.data.creators.filter(function (x) { return x.id !== c.id; });
+    if (others.length) {
+      var sus = S.dupes.get(c.id) || new Set();
+      others.sort(function (a, b) { return (sus.has(b.id) ? 1 : 0) - (sus.has(a.id) ? 1 : 0) || a.name.localeCompare(b.name, 'nl'); });
+      h += '<div class="sub-sec"><h3>Samenvoegen</h3><p class="muted small">Is dit dezelfde persoon als een andere creator? Kies die creator. Alle groepen, links en notities gaan naar die creator, en deze wordt verwijderd.</p>' +
+        '<div class="inline"><select id="merge-into" aria-label="Samenvoegen met"><option value="">Creator kiezen…</option>' +
+        others.map(function (x) { return '<option value="' + esc(x.id) + '">' + (sus.has(x.id) ? '★ ' : '') + esc(x.name) + (x.telegram_handle ? ' (' + esc(x.telegram_handle) + ')' : '') + '</option>'; }).join('') +
+        '</select><button class="btn danger" data-act="merge-creator" data-id="' + esc(c.id) + '">Samenvoegen</button></div></div>';
+    }
+    return h + '</div>';
+  }
+  function viewCreators() {
+    var c = S.cNew ? null : (S.cSel ? S.cById.get(S.cSel) : null);
+    var detail = S.cNew ? creatorForm(null) : (c ? creatorForm(c) : '');
+    return '<div class="split' + (detail ? ' has-detail' : '') + '"><section class="listcol">' +
+      '<div class="listhead"><input id="crq" type="search" placeholder="Zoek creator" value="' + esc(S.crq) + '" aria-label="Zoek creator">' +
+      '<button class="btn primary" data-act="new-creator">Nieuwe creator</button></div>' +
+      '<div class="listfilters">' + seg('cFilter', S.cFilter, [['all', 'Alle'], ['multi', '2+ groepen'], ['none', 'Zonder groep'], ['dupes', 'Dubbel?']]) +
+      '<select id="csort" class="compact" aria-label="Sorteren">' + opt('name', 'Naam', S.cSort) + opt('count', 'Meeste groepen', S.cSort) + '</select></div>' +
+      '<div id="clist">' + creatorList() + '</div></section>' +
+      '<section class="detailcol">' + (detail || (S.cSel ? '<div class="detail-hint">Deze creator bestaat niet meer.</div>' : '<div class="detail-hint">Kies een creator in de lijst of maak een nieuwe aan.</div>')) + '</section></div>';
+  }
+
+  /* instellingen */
+  function viewInstellingen() {
+    var nf = S.data.fields.length;
+    var fields = S.data.fields.map(function (f, i) {
+      var isSel = f.field_type === 'select';
+      return '<div class="frow" data-fid="' + esc(f.id) + '">' +
+        fld('fl-' + f.id, 'Naam', inp('fl-' + f.id, 'text', f.label, 'autocomplete="off"')) +
+        fld('ft-' + f.id, 'Soort', '<select id="ft-' + f.id + '" data-optwrap="fo-wrap-' + f.id + '">' + Object.keys(FTYPES).map(function (k) { return opt(k, FTYPES[k], f.field_type); }).join('') + '</select>') +
+        '<div class="field" id="fo-wrap-' + f.id + '"' + (isSel ? '' : ' hidden') + '><label for="fo-' + f.id + '">Keuzes (met komma’s)</label>' + inp('fo-' + f.id, 'text', (Array.isArray(f.options) ? f.options : []).join(', '), 'autocomplete="off"') + '</div>' +
+        '<div class="actions"><button class="btn icon" data-act="move-field" data-id="' + esc(f.id) + '" data-dir="-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="Omhoog">↑</button>' +
+        '<button class="btn icon" data-act="move-field" data-id="' + esc(f.id) + '" data-dir="1"' + (i === nf - 1 ? ' disabled' : '') + ' aria-label="Omlaag">↓</button>' +
+        '<button class="btn" data-act="save-field" data-id="' + esc(f.id) + '">Opslaan</button><button class="btn danger" data-act="delete-field" data-id="' + esc(f.id) + '">Verwijderen</button></div></div>';
+    }).join('');
+    return '<div class="stack">' +
+      '<section class="panel"><div class="sechead"><h2>Eigen velden</h2><p>Velden die je hier toevoegt verschijnen meteen bij elke groep, en je kunt erop zoeken in de groepenlijst. Met de pijltjes bepaal je de volgorde.</p></div>' +
+      (fields || '<p class="muted">Nog geen eigen velden.</p>') +
+      '<div class="frow"><div class="field"><label for="nf-label">Nieuw veld</label><input id="nf-label" type="text" placeholder="Bijv. Taal of Laatste betaling" autocomplete="off"></div>' +
+      fld('nf-type', 'Soort', '<select id="nf-type" data-optwrap="nf-opt-wrap">' + Object.keys(FTYPES).map(function (k) { return opt(k, FTYPES[k], 'text'); }).join('') + '</select>') +
+      '<div class="field" id="nf-opt-wrap" hidden><label for="nf-opts">Keuzes (met komma’s)</label><input id="nf-opts" type="text" placeholder="Bijv. NL, EN, DE" autocomplete="off"></div>' +
+      '<div class="actions"><button class="btn primary" data-act="add-field">Veld toevoegen</button></div></div></section>' +
+      '<section class="panel"><div class="sechead"><h2>Importeren</h2><p>Kies een bestand of plak de tekst. Bestaande groepen en creators worden herkend op naam of handle en niet dubbel aangemaakt. Een volledige export van dit dashboard kun je hier ook weer inlezen.</p></div>' +
+      '<div class="grid2"><div class="field"><label for="imp-file">Bestand (CSV of JSON)</label><input id="imp-file" type="file" accept=".csv,.json,.txt,.tsv"></div></div>' +
+      '<div class="field"><label for="imp-text">Of plak hier je gegevens</label><textarea id="imp-text" rows="6" placeholder="groep;link;eigenaar;status;entree;periode;content;frequentie;leden;creators">' + esc(S.impText) + '</textarea></div>' +
+      '<div class="actions"><button class="btn" data-act="import-parse">Controleren</button><button class="btn" data-act="tpl-csv">Voorbeeld-CSV downloaden</button><button class="btn" data-act="tpl-json">Voorbeeld-JSON downloaden</button></div>' +
+      '<div id="imp-preview"></div>' +
+      '<details><summary>Welke kolommen worden herkend?</summary><p class="muted small" style="margin-top:8px">groep (verplicht), link, eigenaar, status (actief, gepauzeerd of opgeheven), entree, periode (maand, jaar of eenmalig), content, frequentie, leden, notities en creators. Kolommen met de naam van een eigen veld worden in dat veld gezet. Zet meerdere creators in één cel, gescheiden door | of ;, bijvoorbeeld <code class="k">Sam @sam | Noor @noor</code>. Andere kolommen worden overgeslagen. Bij JSON gebruik je <code class="k">{"groups":[…]}</code> met per groep een lijst <code class="k">creators</code>, en optioneel <code class="k">fields</code>, <code class="k">links</code> en <code class="k">field_definitions</code>.</p></details></section>' +
+      '<section class="panel"><div class="sechead"><h2>Exporteren</h2><p>De volledige export bevat groepen, creators, rollen, links naar andere platforms, eigen velden en koppelingen tussen groepen. Die kun je later weer importeren. De CSV opent in Excel of Numbers.</p></div>' +
+      '<div class="actions"><button class="btn" data-act="export">Volledige export (JSON)</button><button class="btn" data-act="export-csv">Groepen als CSV</button></div></section>' +
+      '<section class="panel danger-zone"><div class="sechead"><h2>Alle gegevens wissen</h2><p>Wist alleen wat in dit dashboard staat: groepen, creators, koppelingen en eigen velden. Al het andere in Dashboardpersonal blijft staan. Dit kan niet ongedaan worden gemaakt, dus maak eerst een volledige export.</p></div>' +
+      '<div class="grid2"><div class="field"><label for="reset-confirm">Typ VERWIJDER om te bevestigen</label><input id="reset-confirm" type="text" autocomplete="off" placeholder="VERWIJDER"></div></div>' +
+      '<div class="actions"><button class="btn danger" id="reset-btn" data-act="reset" disabled>Alles in dit dashboard wissen</button></div></section></div>';
+  }
+
+  /* import */
+  var ALIAS = { groep: 'name', groepsnaam: 'name', naam: 'name', name: 'name', group: 'name', link: 'telegram_url', url: 'telegram_url', telegram: 'telegram_url', telegramlink: 'telegram_url', telegramurl: 'telegram_url',
+    eigenaar: 'owner_name', owner: 'owner_name', ownername: 'owner_name', entree: 'entry_fee', prijs: 'entry_fee', kosten: 'entry_fee', fee: 'entry_fee', entryfee: 'entry_fee',
+    periode: 'entry_fee_period', betaling: 'entry_fee_period', entryfeeperiod: 'entry_fee_period', content: 'content_type', inhoud: 'content_type', contenttype: 'content_type',
+    frequentie: 'upload_frequency', uploads: 'upload_frequency', uploadfrequentie: 'upload_frequency', uploadfrequency: 'upload_frequency',
+    leden: 'member_count', members: 'member_count', aantalleden: 'member_count', membercount: 'member_count', notities: 'notes', notes: 'notes', opmerking: 'notes', opmerkingen: 'notes',
+    status: 'status', creators: 'creators', creator: 'creators', makers: 'creators' };
+  function hkey(h) { return nkey(h); }
+  function parseCSVText(t) {
+    t = t.replace(/^\uFEFF/, '');
+    var first = (t.split(/\r?\n/).filter(function (l) { return l.trim(); })[0]) || '';
+    var best = ',', bc = 0;
+    [';', '\t', ','].forEach(function (d) { var c = first.split(d).length - 1; if (c > bc) { bc = c; best = d; } });
+    var rows = [], row = [], cur = '', q = false;
+    for (var i = 0; i < t.length; i++) {
+      var ch = t.charAt(i);
+      if (q) { if (ch === '"') { if (t.charAt(i + 1) === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === best) { row.push(cur); cur = ''; }
+      else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+      else if (ch !== '\r') cur += ch;
+    }
+    row.push(cur); rows.push(row);
+    return rows.filter(function (r) { return r.some(function (c) { return c.trim() !== ''; }); });
+  }
+  function parseCreatorCell(cell) {
+    return String(cell || '').split(/[|;,]/).map(function (s) { return s.trim(); }).filter(Boolean).map(function (s) {
+      var m = s.match(/@[A-Za-z0-9_.]+/), handle = m ? m[0] : '';
+      var name = s.replace(/@[A-Za-z0-9_.]+/, '').replace(/[()]/g, '').trim();
+      if (!name) name = handle.replace('@', '');
+      return { name: name, telegram_handle: handle };
+    });
+  }
+  function feeNum(s) {
+    var x = String(s == null ? '' : s).replace(/[€\s]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+    var n = Number(x); return x !== '' && isFinite(n) ? String(n) : '';
+  }
+  function periodOf(s) {
+    s = String(s || '').toLowerCase();
+    if (s === 'monthly' || /maand|month/.test(s)) return 'monthly';
+    if (s === 'yearly' || /jaar|year/.test(s)) return 'yearly';
+    if (s) return 'one_time'; return '';
+  }
+  function statusOf(s) {
+    s = String(s || '').toLowerCase().trim();
+    if (/^(active|actief|open)$/.test(s)) return 'active';
+    if (/^(paused|gepauzeerd|pauze|pause)$/.test(s)) return 'paused';
+    if (/^(closed|opgeheven|gesloten|dicht|gestopt)$/.test(s)) return 'closed';
+    return '';
+  }
+  function fieldVal(f, v) {
+    if (v == null) return null;
+    if (typeof v !== 'string') return v;
+    v = v.trim(); if (!v) return null;
+    var t = f ? f.field_type : 'text';
+    if (t === 'number') { var n = Number(feeNum(v)); return feeNum(v) !== '' && isFinite(n) ? n : v; }
+    if (t === 'boolean') { if (/^(ja|yes|true|waar|1|j|y)$/i.test(v)) return true; if (/^(nee|no|false|onwaar|0|n)$/i.test(v)) return false; return v; }
+    if (t === 'date') { var m = v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); return v; }
+    return v;
+  }
+  function normCreator(c) {
+    if (typeof c === 'string') return parseCreatorCell(c)[0];
+    if (!c || typeof c !== 'object') return null;
+    var out = { name: String(c.name || c.naam || '').trim(), telegram_handle: normHandle(String(c.telegram_handle || c.handle || '')), role: String(c.role || c.rol || '').trim(), notes: String(c.notes || c.notities || '').trim() };
+    var pl = Array.isArray(c.platform_links) ? c.platform_links : [];
+    out.platform_links = plinks({ platform_links: pl });
+    return out;
+  }
+  function normGroup(o, fieldsByKey) {
+    var g = {};
+    ['name', 'telegram_url', 'owner_name', 'content_type', 'upload_frequency', 'notes'].forEach(function (k) { g[k] = String(o[k] == null ? '' : o[k]).trim(); });
+    g.entry_fee = feeNum(o.entry_fee); g.entry_fee_period = periodOf(o.entry_fee_period);
+    g.status = statusOf(o.status);
+    var mc = parseInt(o.member_count, 10); g.member_count = isFinite(mc) ? String(mc) : '';
+    var cr = o.creators;
+    if (typeof cr === 'string') cr = parseCreatorCell(cr);
+    if (!Array.isArray(cr)) cr = [];
+    g.creators = cr.map(normCreator).filter(function (c) { return c && c.name; });
+    var fv = {};
+    var src = (o.fields && typeof o.fields === 'object' && !Array.isArray(o.fields)) ? o.fields : {};
+    Object.keys(o).forEach(function (k) { if (k.indexOf('f:') === 0) src[k.slice(2)] = o[k]; });
+    Object.keys(src).forEach(function (label) {
+      var v = fieldVal(fieldsByKey.get(hkey(label)), src[label]);
+      if (v !== null && v !== '') fv[label.trim()] = v;
+    });
+    g.fields = fv;
+    return g;
+  }
+  function parseImport(text) {
+    var t = text.trim(), groups, ignored = [], defs = [], links = [], loose = [];
+    var fieldsByKey = new Map(S.data.fields.map(function (f) { return [hkey(f.label), f]; }));
+    if (t.charAt(0) === '{' || t.charAt(0) === '[') {
+      var j; try { j = JSON.parse(t); } catch (e) { throw new Error('Dit is geen geldige JSON. Controleer haakjes en aanhalingstekens.'); }
+      var arr = Array.isArray(j) ? j : j.groups;
+      if (!Array.isArray(arr)) throw new Error('Verwacht een lijst met groepen, bijvoorbeeld {"groups":[…]}.');
+      if (!Array.isArray(j) && Array.isArray(j.field_definitions)) {
+        defs = j.field_definitions.filter(function (f) { return f && String(f.label || '').trim(); }).map(function (f) {
+          return { label: String(f.label).trim(), field_type: FTYPES[f.field_type] ? f.field_type : 'text', options: Array.isArray(f.options) ? f.options.map(String) : null };
+        });
+        defs.forEach(function (f) { if (!fieldsByKey.has(hkey(f.label))) fieldsByKey.set(hkey(f.label), f); });
+      }
+      if (!Array.isArray(j) && Array.isArray(j.links)) {
+        links = j.links.filter(function (l) { return l && l.a && l.b; }).map(function (l) { return { a: String(l.a), b: String(l.b), relation: String(l.relation || '') }; });
+      }
+      if (!Array.isArray(j) && Array.isArray(j.creators)) loose = j.creators.map(normCreator).filter(function (c) { return c && c.name; });
+      groups = arr.map(function (o) { return normGroup(o || {}, fieldsByKey); });
+    } else {
+      var rows = parseCSVText(t);
+      if (rows.length < 2) throw new Error('Het bestand heeft een kopregel en minstens één rij nodig.');
+      var map = rows[0].map(function (h) {
+        var hk = hkey(h), k = ALIAS[hk];
+        if (!k && fieldsByKey.has(hk)) k = 'f:' + fieldsByKey.get(hk).label;
+        if (!k && h.trim()) ignored.push(h.trim());
+        return k || null;
+      });
+      if (map.indexOf('name') < 0) throw new Error('Geen kolom “groep” gevonden in de kopregel.');
+      groups = rows.slice(1).map(function (r) { var o = {}; map.forEach(function (k, i) { if (k) o[k] = r[i]; }); return normGroup(o, fieldsByKey); });
+    }
+    groups = groups.filter(function (g) { return g.name; });
+    // velden die in groepen voorkomen maar nog niet bestaan, worden als tekstveld aangemaakt
+    var known = new Set(defs.map(function (f) { return hkey(f.label); }));
+    var newFields = new Set();
+    groups.forEach(function (g) {
+      Object.keys(g.fields).forEach(function (l) {
+        var k = hkey(l);
+        if (!known.has(k)) { known.add(k); defs.push({ label: l, field_type: 'text', options: null }); }
+        if (!S.data.fields.some(function (f) { return hkey(f.label) === k; })) newFields.add(l);
+      });
+    });
+    defs.forEach(function (f) { if (!S.data.fields.some(function (x) { return hkey(x.label) === hkey(f.label); })) newFields.add(f.label); });
+    var seen = new Set(), memb = 0, values = 0;
+    groups.forEach(function (g) {
+      values += Object.keys(g.fields).length;
+      g.creators.forEach(function (c) { memb++; seen.add((c.telegram_handle || c.name).toLowerCase()); });
+    });
+    loose.forEach(function (c) { seen.add((c.telegram_handle || c.name).toLowerCase()); });
+    var exists = new Set(S.data.groups.map(function (g) { return g.name.toLowerCase(); }));
+    var fresh = groups.filter(function (g) { return !exists.has(g.name.toLowerCase()); }).length;
+    return { groups: groups, ignored: ignored, creators: seen.size, links: memb, defs: defs, glinks: links, loose: loose, values: values, newFields: Array.from(newFields), fresh: fresh };
+  }
+  function previewHtml() {
+    var p = S.imp;
+    if (!p) return '<p class="muted small">Nog niets gecontroleerd.</p>';
+    if (p.error) return '<div class="notice err">' + esc(p.error) + '</div>';
+    var rows = p.groups.slice(0, 6).map(function (g) {
+      return '<tr><td>' + esc(g.name) + (S.data.groups.some(function (x) { return x.name.toLowerCase() === g.name.toLowerCase(); }) ? '<span class="pill">bestaat al</span>' : '') + '</td><td>' + esc(g.entry_fee ? eur.format(Number(g.entry_fee)) + ' ' + (PER[g.entry_fee_period] || '') : '—') + '</td><td>' + esc(g.creators.map(function (c) { return c.name; }).join(', ') || '—') + '</td></tr>';
+    }).join('');
+    var extra = [];
+    if (p.values) extra.push(plural(p.values, 'ingevuld eigen veld', 'ingevulde eigen velden'));
+    if (p.glinks.length) extra.push(plural(p.glinks.length, 'koppeling tussen groepen', 'koppelingen tussen groepen'));
+    return '<div class="stack tight"><p><strong class="num">' + p.groups.length + '</strong> groepen (' + p.fresh + ' nieuw), <strong class="num">' + p.creators + '</strong> unieke creators, <strong class="num">' + p.links + '</strong> plaatsingen van creators in groepen' + (extra.length ? ', ' + esc(extra.join(', ')) : '') + '.</p>' +
+      (p.newFields.length ? '<p class="muted small">Nieuwe eigen velden: ' + esc(p.newFields.join(', ')) + '</p>' : '') +
+      (p.ignored.length ? '<p class="muted small">Overgeslagen kolommen: ' + esc(p.ignored.join(', ')) + '</p>' : '') +
+      (rows ? '<div class="tbl"><table><thead><tr><th>Groep</th><th>Entree</th><th>Creators</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '') +
+      (p.groups.length > 6 ? '<p class="muted small">En nog ' + (p.groups.length - 6) + ' groepen.</p>' : '') +
+      '<p class="muted small">Bestaande groepen worden niet overschreven. Er komen alleen ontbrekende creators, eigen velden en koppelingen bij.</p>' +
+      '<div class="actions"><button class="btn primary" data-act="import-run"' + (p.groups.length || p.loose.length ? '' : ' disabled') + '>Importeren</button></div></div>';
+  }
+  // Alles in één batch: één transactie, dus groepen die deze import aanmaakt hebben created_at = now().
+  function importSql(payloadText) {
+    var P = "current_setting('tgd.p')::jsonb";
+    return "select set_config('tgd.p', " + dollar(payloadText, 'imp') + ", true);" +
+      "select set_config('tgd.r', " + T + "import_data(" + P + ")::text, true);" +
+      // eigen velden
+      "insert into " + T + "field_definitions(label, field_type, options, sort_order) " +
+      "select x.label, x.ft, x.opts, (select coalesce(max(sort_order),0) from " + T + "field_definitions) + row_number() over (order by x.ord) " +
+      "from (select distinct on (lower(trim(f->>'label'))) trim(f->>'label') as label, " +
+      "case when f->>'field_type' in ('text','number','date','boolean','select','url') then f->>'field_type' else 'text' end as ft, " +
+      "case when jsonb_typeof(f->'options')='array' then f->'options' else null end as opts, e.ord " +
+      "from jsonb_array_elements(coalesce(" + P + "->'field_definitions','[]'::jsonb)) with ordinality as e(f, ord) " +
+      "where coalesce(trim(f->>'label'),'')<>'' order by lower(trim(f->>'label')), e.ord) x " +
+      "where not exists (select 1 from " + T + "field_definitions d where lower(d.label)=lower(x.label));" +
+      // waarden van eigen velden (bestaande waarden blijven staan)
+      "insert into " + T + "field_values(group_id, field_id, value) " +
+      "select distinct on (g.id, d.id) g.id, d.id, kv.value " +
+      "from jsonb_array_elements(coalesce(" + P + "->'groups','[]'::jsonb)) as e(grp) " +
+      "cross join lateral jsonb_each(case when jsonb_typeof(grp->'fields')='object' then grp->'fields' else '{}'::jsonb end) as kv " +
+      "join " + T + "groups g on lower(g.name)=lower(trim(grp->>'name')) " +
+      "join " + T + "field_definitions d on lower(d.label)=lower(trim(kv.key)) " +
+      "where kv.value not in ('null'::jsonb, '\"\"'::jsonb) " +
+      "on conflict (group_id, field_id) do nothing;" +
+      // status van groepen die deze import aanmaakte
+      "update " + T + "groups g set status=x.s from (select distinct on (lower(trim(grp->>'name'))) trim(grp->>'name') as n, grp->>'status' as s " +
+      "from jsonb_array_elements(coalesce(" + P + "->'groups','[]'::jsonb)) as e(grp) where grp->>'status' in ('active','paused','closed')) x " +
+      "where lower(g.name)=lower(x.n) and g.created_at=now();" +
+      // links naar andere platforms van creators die deze import aanmaakte
+      "update " + T + "creators x set platform_links=s.pl from (select trim(c->>'name') as n, nullif(c->>'telegram_handle','') as h, c->'platform_links' as pl " +
+      "from jsonb_array_elements(coalesce(" + P + "->'groups','[]'::jsonb)) as e(grp) cross join lateral jsonb_array_elements(coalesce(grp->'creators','[]'::jsonb)) as cc(c) " +
+      "where jsonb_typeof(c->'platform_links')='array' and jsonb_array_length(c->'platform_links')>0) s " +
+      "where x.created_at=now() and (lower(x.name)=lower(s.n) or (s.h is not null and lower(x.telegram_handle)=lower(s.h)));" +
+      // losse creators (zonder groep)
+      "insert into " + T + "creators(name, telegram_handle, notes, platform_links) " +
+      "select distinct on (lower(coalesce(nullif(c->>'telegram_handle',''), trim(c->>'name')))) trim(c->>'name'), nullif(c->>'telegram_handle',''), nullif(c->>'notes',''), " +
+      "case when jsonb_typeof(c->'platform_links')='array' then c->'platform_links' else '[]'::jsonb end " +
+      "from jsonb_array_elements(coalesce(" + P + "->'creators','[]'::jsonb)) as e(c) where coalesce(trim(c->>'name'),'')<>'' " +
+      "and not exists (select 1 from " + T + "creators y where (nullif(c->>'telegram_handle','') is not null and lower(y.telegram_handle)=lower(c->>'telegram_handle')) or lower(y.name)=lower(trim(c->>'name'))) " +
+      "on conflict do nothing;" +
+      // koppelingen tussen groepen, op naam
+      "insert into " + T + "group_links(group_a, group_b, relation) select a.id, b.id, nullif(l->>'relation','') " +
+      "from jsonb_array_elements(coalesce(" + P + "->'links','[]'::jsonb)) as e(l) " +
+      "join lateral (select id from " + T + "groups where lower(name)=lower(trim(l->>'a')) limit 1) a on true " +
+      "join lateral (select id from " + T + "groups where lower(name)=lower(trim(l->>'b')) limit 1) b on true " +
+      "where a.id<>b.id on conflict do nothing;" +
+      "select current_setting('tgd.r')::jsonb as r;";
+  }
+
+  function render() {
+    tabsHtml(); syncUI();
+    var main = $('#main');
+    if (!S.ready) { main.innerHTML = S.err ? errorPanel() : '<p class="loading">Gegevens ophalen uit Dashboardpersonal…</p>'; return; }
+    // bewaar wat er in het formulier getypt is als we opnieuw tekenen
+    var keep = null, mf = $('.mainf'), mw = $('.matrix-wrap'), sl = mw ? mw.scrollLeft : 0;
+    var focusId = document.activeElement && document.activeElement.id;
+    if (S.dirty && mf) {
+      keep = { key: mf.dataset.key, vals: {} };
+      $$('input,select,textarea', mf).forEach(function (el) { if (el.id) keep.vals[el.id] = el.value; });
+    }
+    main.innerHTML = { overzicht: viewOverzicht, groepen: viewGroepen, creators: viewCreators, instellingen: viewInstellingen }[S.view]();
+    var mf2 = $('.mainf');
+    if (keep && mf2 && mf2.dataset.key === keep.key) {
+      Object.keys(keep.vals).forEach(function (id) { var el = document.getElementById(id); if (el) el.value = keep.vals[id]; });
+    } else S.dirty = false;
+    var mw2 = $('.matrix-wrap'); if (mw2 && sl) mw2.scrollLeft = sl;
+    if (focusId && /^(cq|gq|crq)$/.test(focusId)) { var fe = document.getElementById(focusId); if (fe) { fe.focus(); try { fe.setSelectionRange(fe.value.length, fe.value.length); } catch (e) { /* zoekveld */ } } }
+    if (S.view === 'instellingen') $('#imp-preview').innerHTML = previewHtml();
+  }
+  function route() {
+    var h = location.hash.slice(1), m;
+    if ((m = /^g-(.+)$/.exec(h)) && UUID.test(m[1])) { S.view = 'groepen'; S.gSel = m[1].toLowerCase(); S.gNew = false; }
+    else if ((m = /^c-(.+)$/.exec(h)) && UUID.test(m[1])) { S.view = 'creators'; S.cSel = m[1].toLowerCase(); S.cNew = false; }
+    else {
+      S.view = VIEWS.indexOf(h) >= 0 ? h : 'overzicht';
+      if (S.view === 'groepen' && !S.keepNew) { S.gSel = null; S.gNew = false; }
+      if (S.view === 'creators' && !S.keepNew) { S.cSel = null; S.cNew = false; }
+    }
+    S.keepNew = false; render();
+  }
+  function nav(h) { if (location.hash === '#' + h) route(); else location.hash = h; window.scrollTo(0, 0); }
+
+  /* ---------- acties ---------- */
+  function val(id) { var e = document.getElementById(id); return e ? e.value : ''; }
+  function download(name, text) {
+    claude.use('downloads').then(function (dl) {
+      if (!dl) { toast('Downloaden werkt hier niet.', 'err'); return; }
+      return dl.save({ filename: name, data: text }).then(function () { toast('Bestand bewaard.'); });
+    }).catch(function (e) { if (!e || e.code !== 'declined') toast('Downloaden is niet gelukt.', 'err'); });
+  }
+  function cfSql(gid) {
+    var out = '';
+    S.data.fields.forEach(function (f) {
+      var el = document.getElementById('cf-' + f.id); if (!el) return;
+      var v = el.value, j;
+      if (v === '') { out += 'delete from ' + T + 'field_values where group_id=' + U(gid) + ' and field_id=' + U(f.id) + ';'; return; }
+      if (f.field_type === 'number') { var n = Number(String(v).replace(',', '.')); if (!isFinite(n)) return; j = JSON.stringify(n); }
+      else if (f.field_type === 'boolean') j = v === 'true' ? 'true' : 'false';
+      else j = JSON.stringify(String(v));
+      out += 'insert into ' + T + 'field_values(group_id,field_id,value) values (' + U(gid) + ',' + U(f.id) + ',' + lit(j) + '::jsonb) on conflict (group_id,field_id) do update set value=excluded.value;';
+    });
+    return out;
+  }
+  function parseLinks(text) {
+    return String(text || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+      var p = l.split('|'), label = p.length > 1 ? p[0].trim() : '', url = safeUrl(p.length > 1 ? p.slice(1).join('|') : p[0]);
+      return url ? { label: label || hostOf(url), url: url } : null;
+    }).filter(Boolean);
+  }
+  function exportData() {
+    var fById = new Map(S.data.fields.map(function (f) { return [f.id, f]; }));
+    function cOut(c, gid) {
+      var o = { name: c.name, telegram_handle: c.telegram_handle || '' };
+      if (gid && S.role.get(gid + '|' + c.id)) o.role = S.role.get(gid + '|' + c.id);
+      if (c.notes) o.notes = c.notes;
+      var pl = plinks(c); if (pl.length) o.platform_links = pl;
+      return o;
+    }
+    return {
+      exported_at: new Date().toISOString(),
+      field_definitions: S.data.fields.map(function (f) { return { label: f.label, field_type: f.field_type, options: Array.isArray(f.options) ? f.options : null }; }),
+      groups: S.data.groups.map(function (g) {
+        var fields = {};
+        S.data.values.forEach(function (v) { if (v.group_id === g.id && fById.has(v.field_id) && v.value != null) fields[fById.get(v.field_id).label] = v.value; });
+        return { name: g.name, telegram_url: g.telegram_url, owner_name: g.owner_name, status: g.status, entry_fee: g.entry_fee, entry_fee_period: g.entry_fee_period, content_type: g.content_type, upload_frequency: g.upload_frequency, member_count: g.member_count, notes: g.notes,
+          fields: fields, creators: (S.cOfG.get(g.id) || []).map(function (id) { return S.cById.get(id); }).filter(Boolean).map(function (c) { return cOut(c, g.id); }) };
+      }),
+      creators: S.data.creators.filter(function (c) { return !gsOf(c.id); }).map(function (c) { return cOut(c); }),
+      links: S.data.links.map(function (l) { var a = S.gById.get(l.group_a), b = S.gById.get(l.group_b); return a && b ? { a: a.name, b: b.name, relation: l.relation || '' } : null; }).filter(Boolean)
+    };
+  }
+  function csvCell(v) { v = v == null ? '' : String(v); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  var PERNL = { monthly: 'maand', yearly: 'jaar', one_time: 'eenmalig' };
+  var STNL = { active: 'actief', paused: 'gepauzeerd', closed: 'opgeheven' };
+  function exportCsv() {
+    var head = ['groep', 'link', 'eigenaar', 'status', 'entree', 'periode', 'content', 'frequentie', 'leden', 'notities', 'creators'].concat(S.data.fields.map(function (f) { return f.label; }));
+    var rows = S.data.groups.map(function (g) {
+      var cr = (S.cOfG.get(g.id) || []).map(function (id) { return S.cById.get(id); }).filter(Boolean).map(function (c) { return c.name + (c.telegram_handle ? ' ' + c.telegram_handle : ''); }).join(' | ');
+      return [g.name, g.telegram_url, g.owner_name, STNL[g.status] || g.status, g.entry_fee == null ? '' : String(g.entry_fee).replace('.', ','), PERNL[g.entry_fee_period] || '', g.content_type, g.upload_frequency, g.member_count, g.notes, cr]
+        .concat(S.data.fields.map(function (f) { var v = S.vals.get(g.id + '|' + f.id); return v === true ? 'ja' : v === false ? 'nee' : v; }));
+    });
+    return '\uFEFF' + [head].concat(rows).map(function (r) { return r.map(csvCell).join(';'); }).join('\r\n') + '\r\n';
+  }
+  function addMember(gid, cid, role) {
+    return sql('insert into ' + T + 'group_creators(group_id,creator_id,role) values (' + U(gid) + ',' + U(cid) + ',' + lit(role) + ') on conflict (group_id,creator_id) do update set role=coalesce(excluded.role, group_creators.role);');
+  }
+  var A = {
+    retry: function () { start(); },
+    refresh: function () { task(function () {}, 'Bijgewerkt.').then(function () { render(); }); },
+    'go-import': function () { leave(function () { nav('instellingen'); }); },
+    'new-group': function () { leave(function () { S.gNew = true; S.gSel = null; S.keepNew = true; nav('groepen'); setTimeout(function () { var e = $('#g-name'); if (e) e.focus(); }, 0); }); },
+    'open-group': function (d) { if (S.view === 'groepen' && S.gSel === d.id && !S.gNew) return; leave(function () { nav('g-' + d.id); }); },
+    'close-group': function () { leave(function () { nav('groepen'); }); },
+    'save-group': function () {
+      var id = $('#gform').dataset.gid, name = val('g-name').trim();
+      if (!name) { toast('Geef de groep een naam.', 'err'); $('#g-name').focus(); return; }
+      var dupe = S.data.groups.some(function (g) { return g.id !== id && g.name.toLowerCase() === name.toLowerCase(); });
+      if (dupe) { toast('Er is al een groep met deze naam. Kies een andere naam.', 'err'); $('#g-name').focus(); return; }
+      var cols = [['name', lit(name)], ['telegram_url', lit(val('g-url').trim())], ['owner_name', lit(val('g-owner').trim())], ['entry_fee', numLit(val('g-fee'))],
+        ['entry_fee_period', lit(val('g-per'))], ['content_type', lit(val('g-content').trim())], ['upload_frequency', lit(val('g-freq').trim())],
+        ['member_count', intLit(val('g-members'))], ['status', lit(val('g-status'))], ['notes', lit(val('g-notes').trim())]];
+      var newId = null, cf = cfSql(id || '00000000-0000-0000-0000-000000000000');
+      task(function () {
+        if (id) return sql('update ' + T + 'groups set ' + cols.map(function (c) { return c[0] + '=' + c[1]; }).join(', ') + ' where id=' + U(id) + ';' + cfSql(id));
+        return sql('insert into ' + T + 'groups(' + cols.map(function (c) { return c[0]; }).join(',') + ') values (' + cols.map(function (c) { return c[1]; }).join(',') + ') returning id;').then(function (rows) {
+          newId = rows[0] && rows[0].id; if (!UUID.test(String(newId))) throw { code: 'parse', message: 'De groep is aangemaakt, maar het antwoord kon niet worden gelezen. Ververs de pagina.' };
+          var extra = cf ? cfSql(newId) : ''; return extra ? sql(extra) : null;
+        });
+      }, id ? 'Groep opgeslagen.' : 'Groep aangemaakt.').then(function (ok) { if (ok) { S.dirty = false; if (newId) nav('g-' + newId); else render(); } });
+    },
+    'dup-group': function (d) {
+      var g = S.gById.get(d.id); if (!g) return;
+      leave(function () {
+        var base = g.name + ' (kopie)', name = base, i = 2;
+        while (S.data.groups.some(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })) name = base + ' ' + i++;
+        var newId = null;
+        task(function () {
+          return sql('insert into ' + T + 'groups(name, telegram_url, owner_name, entry_fee, entry_fee_period, content_type, upload_frequency, member_count, status, notes) ' +
+            'select ' + lit(name) + ', null, owner_name, entry_fee, entry_fee_period, content_type, upload_frequency, null, status, notes from ' + T + 'groups where id=' + U(g.id) + ' returning id;').then(function (rows) {
+            newId = rows[0] && rows[0].id; if (!UUID.test(String(newId))) throw { code: 'parse', message: 'Kopie aangemaakt, maar het antwoord kon niet worden gelezen.' };
+            return sql('insert into ' + T + 'field_values(group_id, field_id, value) select ' + U(newId) + ', field_id, value from ' + T + 'field_values where group_id=' + U(g.id) + ';' +
+              'insert into ' + T + 'group_creators(group_id, creator_id, role) select ' + U(newId) + ', creator_id, role from ' + T + 'group_creators where group_id=' + U(g.id) + ' on conflict do nothing;');
+          });
+        }, 'Kopie gemaakt. Pas de naam en link aan.').then(function (ok) { if (ok && newId) nav('g-' + newId); });
+      });
+    },
+    'delete-group': function (d, btn) {
+      if (!arm('dg' + d.id, btn)) return;
+      task(function () { return sql('delete from ' + T + 'groups where id=' + U(d.id) + ';'); }, 'Groep verwijderd.').then(function (ok) { if (ok) { S.dirty = false; nav('groepen'); } });
+    },
+    'add-gc': function (d) {
+      var c = val('gc-add'); if (!c) { toast('Kies eerst een creator.', 'err'); return; }
+      var role = val('gc-role').trim();
+      task(function () { return addMember(d.g, c, role); }, 'Creator toegevoegd.').then(function (ok) { if (ok) render(); });
+    },
+    'rm-gc': function (d) {
+      task(function () { return sql('delete from ' + T + 'group_creators where group_id=' + U(d.g) + ' and creator_id=' + U(d.c) + ';'); }, 'Creator uit groep gehaald.').then(function (ok) { if (ok) render(); });
+    },
+    'toggle-m': function (d) {
+      var k = d.g + '|' + d.c, on = S.member.has(k), g = S.gById.get(d.g), c = S.cById.get(d.c);
+      // meteen tonen, daarna opslaan
+      if (on) S.data.gc = S.data.gc.filter(function (x) { return !(x.group_id === d.g && x.creator_id === d.c); });
+      else S.data.gc.push({ group_id: d.g, creator_id: d.c });
+      index(); render();
+      task(function () {
+        return on ? sql('delete from ' + T + 'group_creators where group_id=' + U(d.g) + ' and creator_id=' + U(d.c) + ';') : addMember(d.g, d.c, '');
+      }, (c && g) ? (on ? c.name + ' uit ' + g.name + ' gehaald.' : c.name + ' toegevoegd aan ' + g.name + '.') : null).then(function (ok) {
+        if (ok) render(); else load().then(render, render);
+      });
+    },
+    'quick-creator': function (d) {
+      var name = val('qc-name').trim(), handle = normHandle(val('qc-handle'));
+      if (!name) { toast('Geef de creator een naam.', 'err'); $('#qc-name').focus(); return; }
+      var same = S.data.creators.filter(function (c) {
+        return handle ? (c.telegram_handle || '').toLowerCase() === handle.toLowerCase() : c.name.toLowerCase() === name.toLowerCase();
+      })[0];
+      if (same) {
+        task(function () { return addMember(d.g, same.id, ''); }, 'Bestaande creator ' + same.name + ' toegevoegd.').then(function (ok) { if (ok) render(); });
+        return;
+      }
+      task(function () {
+        return sql('with c as (insert into ' + T + 'creators(name, telegram_handle) values (' + lit(name) + ',' + lit(handle) + ') returning id) ' +
+          'insert into ' + T + 'group_creators(group_id,creator_id) select ' + U(d.g) + ', id from c on conflict (group_id,creator_id) do nothing;');
+      }, 'Creator aangemaakt en toegevoegd.').then(function (ok) { if (ok) render(); });
+    },
+    'add-link': function (d) {
+      var o = val('lk-group'); if (!o) { toast('Kies eerst een groep.', 'err'); return; }
+      task(function () { return sql('insert into ' + T + 'group_links(group_a,group_b,relation) values (' + U(d.g) + ',' + U(o) + ',' + lit(val('lk-rel').trim()) + ') on conflict do nothing;'); }, 'Groepen gekoppeld.').then(function (ok) { if (ok) render(); });
+    },
+    'rm-link': function (d) {
+      task(function () { return sql('delete from ' + T + 'group_links where id=' + U(d.id) + ';'); }, 'Koppeling verwijderd.').then(function (ok) { if (ok) render(); });
+    },
+    'new-creator': function () { leave(function () { S.cNew = true; S.cSel = null; S.keepNew = true; nav('creators'); setTimeout(function () { var e = $('#c-name'); if (e) e.focus(); }, 0); }); },
+    'open-creator': function (d) { if (S.view === 'creators' && S.cSel === d.id && !S.cNew) return; leave(function () { nav('c-' + d.id); }); },
+    'close-creator': function () { leave(function () { nav('creators'); }); },
+    'save-creator': function () {
+      var id = $('#cform').dataset.cid, name = val('c-name').trim(), handle = normHandle(val('c-handle'));
+      if (!name) { toast('Geef de creator een naam.', 'err'); $('#c-name').focus(); return; }
+      var raw = val('c-links'), links = parseLinks(raw);
+      var bad = raw.split(/\r?\n/).filter(function (l) { return l.trim(); }).length - links.length;
+      var pl = lit(JSON.stringify(links)) + '::jsonb';
+      var newId = null;
+      task(function () {
+        if (id) return sql('update ' + T + 'creators set name=' + lit(name) + ', telegram_handle=' + lit(handle) + ', notes=' + lit(val('c-notes').trim()) + ', platform_links=' + pl + ' where id=' + U(id) + ';');
+        return sql('insert into ' + T + 'creators(name,telegram_handle,notes,platform_links) values (' + lit(name) + ',' + lit(handle) + ',' + lit(val('c-notes').trim()) + ',' + pl + ') returning id;').then(function (rows) { newId = rows[0] && rows[0].id; });
+      }, (id ? 'Creator opgeslagen.' : 'Creator aangemaakt.') + (bad > 0 ? ' ' + plural(bad, 'regel', 'regels') + ' bij Andere platforms was geen geldige link en is weggelaten.' : '')).then(function (ok) {
+        if (ok) { S.dirty = false; if (newId && UUID.test(String(newId))) nav('c-' + newId); else render(); }
+      });
+    },
+    'delete-creator': function (d, btn) {
+      if (!arm('dc' + d.id, btn)) return;
+      task(function () { return sql('delete from ' + T + 'creators where id=' + U(d.id) + ';'); }, 'Creator verwijderd.').then(function (ok) { if (ok) { S.dirty = false; nav('creators'); } });
+    },
+    'merge-creator': function (d, btn) {
+      var to = val('merge-into'), src = S.cById.get(d.id), dst = S.cById.get(to);
+      if (!to || !dst) { toast('Kies eerst met welke creator je wilt samenvoegen.', 'err'); return; }
+      if (!arm('mc' + d.id + to, btn)) return;
+      var q = 'insert into ' + T + 'group_creators(group_id, creator_id, role) select group_id, ' + U(to) + ', role from ' + T + 'group_creators where creator_id=' + U(d.id) + ' on conflict (group_id, creator_id) do nothing;' +
+        'update ' + T + 'creators t set notes=nullif(concat_ws(E\'\\n\', t.notes, s.notes), \'\'), platform_links=coalesce(t.platform_links, \'[]\'::jsonb) || coalesce(s.platform_links, \'[]\'::jsonb) from ' + T + 'creators s where t.id=' + U(to) + ' and s.id=' + U(d.id) + ';' +
+        'delete from ' + T + 'creators where id=' + U(d.id) + ';' +
+        (src.telegram_handle && !dst.telegram_handle ? 'update ' + T + 'creators set telegram_handle=' + lit(src.telegram_handle) + ' where id=' + U(to) + ' and telegram_handle is null;' : '');
+      task(function () { return sql(q); }, src.name + ' is samengevoegd met ' + dst.name + '.').then(function (ok) { if (ok) { S.dirty = false; nav('c-' + to); } });
+    },
+    'add-cg': function (d) {
+      var g = val('cg-add'); if (!g) { toast('Kies eerst een groep.', 'err'); return; }
+      var role = val('cg-role').trim();
+      task(function () { return addMember(g, d.c, role); }, 'Toegevoegd aan groep.').then(function (ok) { if (ok) render(); });
+    },
+    'rm-cg': function (d) { A['rm-gc'](d); },
+    'add-field': function () {
+      var label = val('nf-label').trim(), type = val('nf-type');
+      if (!label) { toast('Geef het veld een naam.', 'err'); $('#nf-label').focus(); return; }
+      if (S.data.fields.some(function (f) { return f.label.toLowerCase() === label.toLowerCase(); })) { toast('Er is al een veld met deze naam.', 'err'); return; }
+      var opts = type === 'select' ? val('nf-opts').split(',').map(function (s) { return s.trim(); }).filter(Boolean) : null;
+      if (type === 'select' && !opts.length) { toast('Vul de keuzes in, gescheiden door komma’s.', 'err'); return; }
+      task(function () {
+        return sql('insert into ' + T + 'field_definitions(label,field_type,options,sort_order) values (' + lit(label) + ',' + lit(type) + ',' + (opts ? lit(JSON.stringify(opts)) + '::jsonb' : 'null') +
+          ',(select coalesce(max(sort_order),0)+1 from ' + T + 'field_definitions));');
+      }, 'Veld toegevoegd. Het staat nu bij elke groep.').then(function (ok) { if (ok) render(); });
+    },
+    'save-field': function (d) {
+      var label = val('fl-' + d.id).trim(), type = val('ft-' + d.id);
+      if (!label) { toast('Het veld heeft een naam nodig.', 'err'); return; }
+      var opts = type === 'select' ? val('fo-' + d.id).split(',').map(function (s) { return s.trim(); }).filter(Boolean) : null;
+      if (type === 'select' && !opts.length) { toast('Vul de keuzes in, gescheiden door komma’s.', 'err'); return; }
+      task(function () {
+        return sql('update ' + T + 'field_definitions set label=' + lit(label) + ', field_type=' + lit(type) + ', options=' + (opts ? lit(JSON.stringify(opts)) + '::jsonb' : 'null') + ' where id=' + U(d.id) + ';');
+      }, 'Veld opgeslagen.').then(function (ok) { if (ok) render(); });
+    },
+    'move-field': function (d) {
+      var ids = S.data.fields.map(function (f) { return f.id; }), i = ids.indexOf(d.id), j = i + Number(d.dir);
+      if (i < 0 || j < 0 || j >= ids.length) return;
+      ids[i] = ids[j]; ids[j] = d.id;
+      task(function () {
+        return sql('update ' + T + 'field_definitions f set sort_order=v.o from (values ' + ids.map(function (id, k) { return '(' + U(id) + ',' + (k + 1) + ')'; }).join(',') + ') as v(id, o) where f.id=v.id;');
+      }).then(function (ok) { if (ok) render(); });
+    },
+    'delete-field': function (d, btn) {
+      if (!arm('df' + d.id, btn)) return;
+      task(function () { return sql('delete from ' + T + 'field_definitions where id=' + U(d.id) + ';'); }, 'Veld verwijderd, inclusief de ingevulde waarden.').then(function (ok) { if (ok) render(); });
+    },
+    'import-parse': function () {
+      S.impText = val('imp-text');
+      if (!S.impText.trim()) { S.imp = null; toast('Kies een bestand of plak eerst je gegevens.', 'err'); }
+      else { try { S.imp = parseImport(S.impText); } catch (e) { S.imp = { error: e.message || 'Het bestand kon niet worden gelezen.' }; } }
+      $('#imp-preview').innerHTML = previewHtml();
+    },
+    'import-run': function () {
+      var p = S.imp;
+      if (!p || !p.groups || (!p.groups.length && !p.loose.length)) return;
+      var payload = JSON.stringify({ groups: p.groups, field_definitions: p.defs, links: p.glinks, creators: p.loose });
+      var q = importSql(payload);
+      if (new Blob([q]).size > 900000) { toast('Dit bestand is te groot voor één keer. Splits het in delen.', 'err'); return; }
+      var res = null;
+      task(function () { return sql(q).then(function (rows) { res = rows[0] && rows[0].r; }); }).then(function (ok) {
+        if (ok) {
+          toast(res ? res.groups_added + ' groepen, ' + res.creators_added + ' creators en ' + res.links_added + ' plaatsingen toegevoegd.' : 'Import klaar.');
+          S.imp = null; S.impText = ''; render();
+        }
+      });
+    },
+    'tpl-csv': function () {
+      download('voorbeeld-groepen.csv', '\uFEFFgroep;link;eigenaar;status;entree;periode;content;frequentie;leden;creators\r\nVoorbeeldgroep A;https://t.me/voorbeeld_a;Jan;actief;15;maand;Foto’s en video’s;Dagelijks;1200;Sam @sam | Noor @noor\r\nVoorbeeldgroep B;;Els;gepauzeerd;;;Nieuws;Wekelijks;;Sam @sam\r\n');
+    },
+    'tpl-json': function () {
+      download('voorbeeld-groepen.json', JSON.stringify({
+        field_definitions: [{ label: 'Taal', field_type: 'select', options: ['NL', 'EN'] }],
+        groups: [
+          { name: 'Voorbeeldgroep A', telegram_url: 'https://t.me/voorbeeld_a', owner_name: 'Jan', status: 'active', entry_fee: 15, entry_fee_period: 'monthly', content_type: 'Foto’s en video’s', upload_frequency: 'Dagelijks', member_count: 1200, fields: { Taal: 'NL' },
+            creators: [{ name: 'Sam', telegram_handle: '@sam', role: 'Admin', platform_links: [{ label: 'Instagram', url: 'https://instagram.com/sam' }] }, { name: 'Noor', telegram_handle: '@noor' }] },
+          { name: 'Voorbeeldgroep B', owner_name: 'Els', content_type: 'Nieuws', upload_frequency: 'Wekelijks', creators: [{ name: 'Sam', telegram_handle: '@sam' }] }],
+        links: [{ a: 'Voorbeeldgroep A', b: 'Voorbeeldgroep B', relation: 'Gratis voorproefje' }] }, null, 2));
+    },
+    'export': function () { download('telegram-groepen-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(exportData(), null, 2)); },
+    'export-csv': function () { download('telegram-groepen-' + new Date().toISOString().slice(0, 10) + '.csv', exportCsv()); },
+    reset: function () {
+      if (val('reset-confirm').trim() !== 'VERWIJDER') { toast('Typ eerst VERWIJDER.', 'err'); return; }
+      task(function () { return sql('select ' + T + 'reset_all_data();'); }, 'Alle gegevens in dit dashboard zijn gewist.').then(function (ok) { if (ok) { S.gSel = S.cSel = null; S.gNew = S.cNew = false; S.dirty = false; nav('overzicht'); } });
+    }
+  };
+  var SAFE = { retry: 1, 'go-import': 1, 'new-group': 1, 'open-group': 1, 'close-group': 1, 'new-creator': 1, 'open-creator': 1, 'close-creator': 1, 'import-parse': 1, 'tpl-csv': 1, 'tpl-json': 1, 'export': 1, 'export-csv': 1, 'toggle-m': 1 };
+
+  document.addEventListener('click', function (e) {
+    var tab = e.target.closest('[data-tab]');
+    if (tab) { e.preventDefault(); leave(function () { nav(tab.dataset.tab); }); return; }
+    var sg = e.target.closest('[data-seg]');
+    if (sg) {
+      S[sg.dataset.seg] = sg.dataset.v;
+      $$('[data-seg="' + sg.dataset.seg + '"]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === sg)); });
+      if (sg.dataset.seg === 'gStatus') $('#glist').innerHTML = groupList(); else $('#clist').innerHTML = creatorList();
+      return;
+    }
+    var el = e.target.closest('[data-act]'); if (!el) return;
+    var act = el.dataset.act, f = A[act]; if (!f) return;
+    e.preventDefault();
+    if (S.busy && !SAFE[act]) { toast('Even wachten, er wordt nog opgeslagen.'); return; }
+    f(el.dataset, el);
+  });
+  document.addEventListener('input', function (e) {
+    var id = e.target.id;
+    if (e.target.closest && e.target.closest('.mainf')) S.dirty = true;
+    if (id === 'cq') { S.cq = e.target.value; $('#matrix').innerHTML = matrixHtml(); }
+    else if (id === 'gq') { S.q = e.target.value; $('#glist').innerHTML = groupList(); }
+    else if (id === 'crq') { S.crq = e.target.value; $('#clist').innerHTML = creatorList(); }
+    else if (id === 'imp-text') { S.impText = e.target.value; }
+    else if (id === 'reset-confirm') { $('#reset-btn').disabled = e.target.value.trim() !== 'VERWIJDER'; }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.closest && t.closest('.mainf')) S.dirty = true;
+    if (t.id === 'multi') { S.multiOnly = t.checked; $('#matrix').innerHTML = matrixHtml(); }
+    else if (t.id === 'hideclosed') { S.hideClosed = t.checked; $('#matrix').innerHTML = matrixHtml(); }
+    else if (t.id === 'msort') { S.mSort = t.value; $('#matrix').innerHTML = matrixHtml(); }
+    else if (t.id === 'gsort') { S.gSort = t.value; $('#glist').innerHTML = groupList(); }
+    else if (t.id === 'csort') { S.cSort = t.value; $('#clist').innerHTML = creatorList(); }
+    else if (t.classList && t.classList.contains('role')) {
+      var g = t.dataset.g, c = t.dataset.c, v = t.value.trim();
+      if ((S.role.get(g + '|' + c) || '') === v) return;
+      task(function () { return sql('update ' + T + 'group_creators set role=' + lit(v) + ' where group_id=' + U(g) + ' and creator_id=' + U(c) + ';'); }, v ? 'Rol opgeslagen.' : 'Rol gewist.').then(function (ok) { if (ok) render(); });
+    }
+    else if (t.dataset && t.dataset.optwrap) { var w = document.getElementById(t.dataset.optwrap); if (w) w.hidden = t.value !== 'select'; }
+    else if (t.id === 'imp-file' && t.files && t.files[0]) {
+      t.files[0].text().then(function (txt) { $('#imp-text').value = txt; A['import-parse'](); }).catch(function () { toast('Het bestand kon niet worden gelezen.', 'err'); });
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase(), typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+    if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+      if ($('#gform')) { e.preventDefault(); if (!S.busy) A['save-group'](); }
+      else if ($('#cform')) { e.preventDefault(); if (!S.busy) A['save-creator'](); }
+      return;
+    }
+    if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) {
+      var s = $('#cq') || $('#gq') || $('#crq'); if (s) { e.preventDefault(); s.focus(); }
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (typing && e.target.type === 'search' && e.target.value) return;
+      if ($('#gform')) leave(function () { nav('groepen'); });
+      else if ($('#cform')) leave(function () { nav('creators'); });
+    }
+  });
+  window.addEventListener('hashchange', route);
+
+  function start() {
+    S.err = null; syncUI();
+    var p = (window.claude && window.claude.use) ? window.claude.use('mcp') : Promise.resolve(null);
+    p.then(function (m) {
+      if (!m) throw { code: 'no_mcp' };
+      mcp = m; return load();
+    }).catch(function (e) { S.err = e; }).then(function () { route(); });
+  }
+  route();
+  start();
+})();
+</script>
